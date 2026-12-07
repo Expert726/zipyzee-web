@@ -30,7 +30,7 @@ import { smartScan } from './smartScan';
 import { idScan } from './idScan';
 import { qrCreate } from './qrCreate';
 import { businessCard, imageToExcel, ocrText, searchablePdf } from './ocrTools';
-import { convertSheet, excelToImage, excelToPdf, mergeExcel, pdfToExcel } from './sheetTools';
+import { convertSheet, editSheet, excelToImage, excelToPdf, mergeExcel, pdfToExcel } from './sheetTools';
 import { pdfToText } from './pdfToText';
 import { extractArchive, makeZip } from './archiveTools';
 import { pdfToPpt, pdfToWord } from './officeTools';
@@ -83,6 +83,7 @@ export const HANDLERS: Record<string, ToolHandler> = {
   'excel-to-pdf': excelToPdf,
   'excel-to-image': excelToImage,
   'convert-sheet': convertSheet,
+  'edit-sheet': editSheet,
   'merge-excel': mergeExcel,
   'pdf-to-excel': pdfToExcel,
   'pdf-to-text': pdfToText,

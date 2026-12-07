@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { AlertCircle, ArrowLeftRight, Check, CheckCheck, Clock, Copy, Download, ExternalLink, FileText, Loader2, Paperclip, Radio, RefreshCw, Send, ShieldCheck, Smartphone, Trash2, Unplug, X } from 'lucide-react';
 import { useT } from '@/i18n/client';
-import { ZeeSession, type Item, type Problem, type Snapshot } from '@/zeeshare/session';
+import { ITEM_KEEP_MS, ZeeSession, type Item, type Problem, type Snapshot } from '@/zeeshare/session';
 import { cleanCode, onlyLink, RELAY_MAX_BYTES, showCode } from '@/zeeshare/protocol';
 import { qrSvg } from '@/lib/qrDraw';
 import { formatBytes } from '@/lib/format';
@@ -33,7 +33,7 @@ function useProblemText() {
                 : t('Something went wrong. Try again.');
 }
 
-function ItemView({ it, peer, onRetry }: { it: Item; peer: string; onRetry: () => void }) {
+function ItemView({ it, peer, now, onRetry, onDelete }: { it: Item; peer: string; now: number; onRetry: () => void; onDelete: () => void }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   const link = it.kind === 'text' ? onlyLink(it.text ?? '') : null;
@@ -127,6 +127,13 @@ function ItemView({ it, peer, onRetry }: { it: Item; peer: string; onRetry: () =
             {t('Download')}
           </a>
         )}
+        {(it.done || it.failed) && (
+          <button type="button" onClick={onDelete} aria-label={t('Delete')} title={t('Delete')} className="inline-flex items-center hover:text-error">
+            <Trash2 size={13} aria-hidden="true" />
+          </button>
+        )}
+        {/* everything leaves the chat 5 minutes after it was shared */}
+        {it.done && now > 0 && <span className="opacity-80">{t('{n} min left', { n: Math.max(1, Math.ceil((it.at + ITEM_KEEP_MS - now) / 60_000)) })}</span>}
       </div>
     </li>
   );
@@ -146,6 +153,16 @@ export function ZeeShare({ lang }: { lang: string }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const bottom = useRef<HTMLDivElement>(null);
   const started = useRef(false);
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    const first = setTimeout(tick, 0);
+    const id = setInterval(tick, 15_000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(id);
+    };
+  }, []);
 
   // opening the page: back into the saved session, or join from a scanned QR (/zeeshare?join=123456)
   const fromLink = cleanCode(params.get('join') ?? '');
@@ -358,8 +375,8 @@ export function ZeeShare({ lang }: { lang: string }) {
           <span className="block text-[12px] text-secondary">
             {!connected
               ? snap.role === 'host'
-                ? t('What was shared stays here. Tap Continue to open the same code again; {device} taps Join again.', { device: peer || t('The other device') })
-                : t('What was shared stays here. When {device} taps Continue, tap Join again.', { device: peer || t('The other device') })
+                ? t('Tap Continue to open the same code again; {device} taps Join again.', { device: peer || t('The other device') })
+                : t('When {device} taps Continue, tap Join again.', { device: peer || t('The other device') })
               : snap.link === 'direct'
                 ? t('Direct link: files go straight between the devices, any size.')
                 : t('{device} isn\'t linked right now. What you send waits for it (files up to {size}).', { device: peer, size: formatBytes(RELAY_MAX_BYTES) })}
@@ -391,9 +408,15 @@ export function ZeeShare({ lang }: { lang: string }) {
         {!snap.items.length && (
           <p className="h-full grid place-items-center text-center text-[14px] text-secondary max-w-sm mx-auto">{t('Type a message, or add photos and files. You can also drop them here or paste a picture.')}</p>
         )}
+        {!!snap.items.length && (
+          <p className="mb-3 flex items-center justify-center gap-1.5 text-center text-[12px] text-secondary">
+            <Clock size={13} aria-hidden="true" />
+            {t('Everything leaves this chat after 5 minutes. Download a file to keep it.')}
+          </p>
+        )}
         <ul className="flex flex-col gap-3">
           {snap.items.map((it) => (
-            <ItemView key={it.id} it={it} peer={peer} onRetry={() => session.retry(it.id)} />
+            <ItemView key={it.id} it={it} peer={peer} now={now} onRetry={() => session.retry(it.id)} onDelete={() => session.deleteItem(it.id)} />
           ))}
         </ul>
         <div ref={bottom} />
@@ -453,7 +476,7 @@ export function ZeeShare({ lang }: { lang: string }) {
         open={askEnd}
         icon={<Unplug size={22} aria-hidden="true" />}
         title={t('Disconnect from {device}?', { device: peer })}
-        body={t('The session ends on both devices. What was shared stays here, and you can continue later with the same code.')}
+        body={t('The session ends on both devices. You can continue later with the same code.')}
         confirm={t('Disconnect')}
         danger
         onCancel={() => setAskEnd(false)}

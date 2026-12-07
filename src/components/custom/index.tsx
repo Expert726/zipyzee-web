@@ -6,12 +6,20 @@ import { AgeCalculator } from './AgeCalculator';
 import { Calculator } from './Calculator';
 import { TextEditor } from './text/TextEditor';
 import { MakeDoc } from './makedoc/MakeDoc';
+import { CameraTranslate } from './CameraTranslate';
+import { ZeeShareTool } from './ZeeShareTool';
+import { UrlToPdf } from './UrlToPdf';
+import { WordToPdf } from './WordToPdf';
 
 const CUSTOM_TOOLS: Record<string, () => React.ReactElement> = {
   calculator: Calculator,
   'age-calculator': AgeCalculator,
   'text-editor': TextEditor,
   'make-doc': MakeDoc,
+  'zee-share': ZeeShareTool,
+  'camera-translate': CameraTranslate,
+  'url-to-pdf': UrlToPdf,
+  'word-to-pdf': WordToPdf,
 };
 
 export function CustomTool({ id }: { id: string }) {

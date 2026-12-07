@@ -3,7 +3,7 @@
 // and in the browser. `web` = the tool works on the web site now (see src/tools/handlers/index.ts); the rest show
 // "Coming to the web" with a link to the Android app.
 import {
-  AlignLeft, Archive, Brush, FileArchive, Package, Cake, Calculator, Camera, WandSparkles, Contact, Contrast, CreditCard, Crop, Droplet, Eraser, EyeOff, FileCode, FileImage, FileSearch, FileText,
+  AlignLeft, Archive, ArrowLeftRight, Brush, FileArchive, Package, Cake, Calculator, Camera, WandSparkles, Contact, Contrast, CreditCard, Crop, Droplet, Eraser, EyeOff, FileCode, FileImage, FileSearch, FileText,
   FileSpreadsheet, FormInput, GitCompare, Globe, GraduationCap, Hash, Highlighter, ImagePlus, Images, Languages, Layers, LayoutDashboard,
   LayoutGrid, Lock, Merge, NotebookPen, MessagesSquare, Minimize2, Paintbrush, PenLine, Presentation, QrCode, RefreshCw, RotateCw,
   Scaling, ScanLine, ScanText, Scissors, Sheet, ShieldOff, Signature, Sparkles, Split, Stamp, Sticker, TableProperties, Unlock, User, Wrench,
@@ -76,7 +76,7 @@ const ALL_TOOLS: Tool[] = [
   tool({ id: 'image-to-excel', name: 'Image to Excel', description: 'Tables in photos to sheets', category: 'scan', icon: Sheet, engine: 'device', input: 'images', verb: 'Convert to Excel', processing: 'Reading tables', next: 'excel-to-pdf' }),
 
   // ---------- Convert (16) ----------
-  tool({ id: 'word-to-pdf', name: 'Word to PDF', description: 'DOC and DOCX', category: 'convert', icon: FileText, engine: 'server', input: 'office', homePick: true, verb: 'Convert to PDF', processing: 'Converting to PDF', next: 'protect-pdf' }),
+  tool({ id: 'word-to-pdf', name: 'Word to PDF', description: 'Word documents (DOCX)', category: 'convert', icon: FileText, engine: 'server', input: 'office', homePick: true, verb: 'Convert to PDF', processing: 'Converting to PDF', next: 'protect-pdf' }),
   tool({ id: 'ppt-to-pdf', name: 'PowerPoint to PDF', description: 'PPT and PPTX', category: 'convert', icon: Presentation, engine: 'server', input: 'office', verb: 'Convert to PDF', processing: 'Converting slides', next: 'compress-pdf' }),
   tool({ id: 'excel-to-pdf', name: 'Excel to PDF', description: 'XLS, XLSX and CSV', category: 'convert', icon: Sheet, engine: 'device', input: 'sheet', verb: 'Convert to PDF', processing: 'Converting sheets', next: 'merge-pdf' }),
   tool({ id: 'pdf-to-word', name: 'PDF to Word', description: 'Editable DOCX', category: 'convert', icon: FileText, engine: 'server', input: 'pdf', homePick: true, verb: 'Convert to Word', processing: 'Converting to Word', next: 'ai-summary' }),
@@ -93,10 +93,11 @@ const ALL_TOOLS: Tool[] = [
   tool({ id: 'make-zip', name: 'Make a ZIP', description: 'Pack files into one ZIP, with a password', category: 'convert', icon: Package, engine: 'device', input: 'files', minFiles: 1, verb: 'Make ZIP', processing: 'Making your ZIP', next: 'extract-archive' }),
   tool({ id: 'pdf-to-text', name: 'PDF to text', description: 'Clean text or Markdown for notes', category: 'convert', icon: FileCode, engine: 'device', input: 'pdf', verb: 'Get text', processing: 'Extracting text', next: 'ai-summary' }),
 
-  // ---------- Everyday (4): Text editor, calculators and Make with Zee, no file ----------
-  tool({ id: 'text-editor', name: 'Text editor', description: 'Notes, letters and documents in Urdu and English, saved as PDF or image', category: 'everyday', icon: NotebookPen, engine: 'device', input: 'camera', verb: 'Save PDF', processing: 'Making your file', next: 'pdf-watermark' }),
+  // ---------- Everyday (5): ZeeEditor, calculators and ZeeMake, no file ----------
+  tool({ id: 'text-editor', name: 'ZeeEditor', description: 'Notes, letters and documents in Urdu and English, saved as PDF or image', category: 'everyday', icon: NotebookPen, engine: 'device', input: 'camera', verb: 'Save PDF', processing: 'Making your file', next: 'pdf-watermark' }),
   tool({ id: 'age-calculator', name: 'Age calculator', description: 'Exact age, next birthday and Hijri age', category: 'everyday', icon: Cake, engine: 'device', input: 'camera', verb: 'Calculate', processing: 'Calculating' }),
-  tool({ id: 'make-doc', name: 'Make with Zee', description: 'Papers, notes, to-dos, expenses and more, ready to edit and print', category: 'everyday', icon: WandSparkles, engine: 'device', input: 'camera', verb: 'Save PDF', processing: 'Making your file' }),
+  tool({ id: 'make-doc', name: 'ZeeMake', description: 'Papers, notes, to-dos, expenses and more, ready to edit and print', category: 'everyday', icon: WandSparkles, engine: 'device', input: 'camera', verb: 'Save PDF', processing: 'Making your file' }),
+  tool({ id: 'zee-share', name: 'ZeeShare', description: 'Send to your computer or any phone', category: 'everyday', icon: ArrowLeftRight, engine: 'device', input: 'camera', verb: 'Connect', processing: 'Connecting...' }),
   tool({ id: 'calculator', name: 'Calculator', description: 'Basic and scientific, for school and work', category: 'everyday', icon: Calculator, engine: 'device', input: 'camera', verb: 'Calculate', processing: 'Calculating' }),
 
   // ---------- AI (5): coming soon. The AI tab is replaced by Resume for now; the screens and handlers stay ----------

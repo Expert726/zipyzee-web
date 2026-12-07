@@ -7,7 +7,8 @@ import { pageWords } from '@/lib/pageWords';
 import { savePdf, stepper } from '@/lib/pdf';
 import { canvasBlob, openPdf, renderPage } from '@/lib/pdfjs';
 import { sheetImage, sheetPages, type SheetFit } from '@/lib/sheetRender';
-import { makeBook, rawRows, readBook, stackRows, visibleSheets, xlsxBlob, CSV_MIME } from '../sheets/book';
+import { makeBook, parseBook, rawRows, readBook, stackRows, toCsv, visibleSheets, xlsxBlob, CSV_MIME } from '../sheets/book';
+import { shownSheets } from '../sheets/edit';
 import { findTables, tablesToSheets, type Cell, type PageTables } from '../sheets/table';
 import { ToolError, type OutputFile, type ToolHandler } from '../types';
 
@@ -137,4 +138,23 @@ export const pdfToExcel: ToolHandler = async (ctx) => {
     subtitle: count ? t('Found {n} {value}', { n: count, value: count === 1 ? t('table') : t('tables') }) : t('No tables found, so every line is a row'),
     files: [{ name: `${fileStem(files[0].name)}.xlsx`, blob: xlsxBlob(makeBook(sheets)) }],
   };
+};
+
+/**
+ * Edit Excel (the app's handlers/editSheet.ts): the editor (flow/custom/SheetEditor) hands over the edited workbook as
+ * base64; it's saved as a new file, the original is never changed. A CSV with one sheet stays a CSV.
+ */
+export const editSheet: ToolHandler = async ({ files, options, onProgress }) => {
+  const data = typeof options.data === 'string' ? options.data : '';
+  if (!data) throw new ToolError(t('Make a change first.'));
+  onProgress(1, 2, t('Saving'));
+  const file = files[0];
+  const wb = parseBook(data, false);
+  const names = shownSheets(wb);
+  const stem = `${fileStem(file.name)}-edited`;
+  if (/\.csv$/i.test(file.name) && names.length === 1) {
+    return { title: t('Your spreadsheet is saved'), files: [{ name: `${stem}.csv`, blob: new Blob([toCsv(wb.Sheets[names[0]])], { type: CSV_MIME }) }] };
+  }
+  const label = plural(names.length, '{count} sheet', '{count} sheets');
+  return { title: t('Your spreadsheet is saved'), subtitle: label, files: [{ name: `${stem}.xlsx`, blob: xlsxBlob(wb) }] };
 };

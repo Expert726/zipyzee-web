@@ -27,7 +27,7 @@ import { collection, doc, getDoc, getFirestore, onSnapshot, query, Timestamp, wh
 import { commit, CommitError, serverTime } from '@/chat/rest';
 import { firebase } from '@/lib/firebase';
 import { getAll, write } from '@/lib/idb';
-import { deviceName, HIGH_WATER, ITEM_LIFE_MS, itemId, MAX_TEXT, parseWire, PIECE_BYTES, RELAY_MAX_BYTES, RELAY_PIECE_CHARS, ROOM_LIFE_MS, roomCode, safeName, SESSION_LIFE_MS, type Wire } from './protocol';
+import { deviceName, HIGH_WATER, itemId, MAX_TEXT, parseWire, PIECE_BYTES, RELAY_MAX_BYTES, RELAY_PIECE_CHARS, ROOM_LIFE_MS, roomCode, safeName, SESSION_LIFE_MS, type Wire } from './protocol';
 
 export type ItemKind = 'text' | 'file';
 export type Item = {
@@ -84,6 +84,10 @@ type Saved = { sid: string; role: Role; peer: string; code: string; thread: stri
 /** The session that ended last: its history, and what's needed to continue it. */
 type Last = { role: Role; peer: string; code: string; thread: string; prevSid?: string };
 type StoredItem = Omit<Item, 'url' | 'progress'> & { thread: string };
+
+/** Everything leaves the chat this long after it was shared (the app's ITEM_KEEP_MS; added on request). Download keeps
+ *  a copy; something sent while the other device is away also waits on the server only this long. */
+export const ITEM_KEEP_MS = 5 * 60_000;
 
 const ICE: RTCConfiguration = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 const DIRECT_WAIT_MS = 12_000;
@@ -181,7 +185,11 @@ async function proofOf(prevSid: string, code: string): Promise<string | null> {
 }
 
 async function historyOf(thread: string): Promise<Item[]> {
-  const stored = (await getAll<StoredItem>('zeeshare').catch(() => [] as StoredItem[])).filter((x) => x.thread === thread);
+  const all = (await getAll<StoredItem>('zeeshare').catch(() => [] as StoredItem[])).filter((x) => x.thread === thread);
+  // older than 5 minutes: gone (from this browser's storage too)
+  const old = all.filter((x) => x.at < Date.now() - ITEM_KEEP_MS);
+  if (old.length) void write('zeeshare', [], old.map((x) => x.id)).catch(() => {});
+  const stored = all.filter((x) => !old.includes(x));
   return stored
     .map((x) => ({ id: x.id, mine: x.mine, kind: x.kind, text: x.text, name: x.name, mime: x.mime, size: x.size, blob: x.blob, done: x.done, delivered: x.delivered, waiting: x.waiting, failed: x.failed, at: x.at, progress: 1, ...(x.blob ? { url: URL.createObjectURL(x.blob) } : {}) }))
     .sort((a, b) => a.at - b.at);
@@ -213,6 +221,7 @@ export class ZeeSession {
   private incoming: { id: string; mime: string; size: number; parts: ArrayBuffer[]; got: number } | null = null;
   private relayed = new Set<string>();
   private flushTimer: ReturnType<typeof setTimeout> | null = null;
+  private sweeper: ReturnType<typeof setInterval> | null = null;
   readonly myName = typeof navigator === 'undefined' ? 'Browser' : deviceName(navigator.userAgent);
 
   // ---------- state for React (useSyncExternalStore) ----------
@@ -229,6 +238,31 @@ export class ZeeSession {
   private addItem(it: Item) {
     this.set({ items: [...this.snap.items.filter((x) => x.id !== it.id), it].sort((a, b) => a.at - b.at) });
     if (it.done) this.store(it);
+    this.startSweeper();
+  }
+
+  /** Every 15 s: what's older than 5 minutes leaves the chat (something still on its way waits until it's done). */
+  private startSweeper() {
+    this.sweeper ??= setInterval(() => {
+      const limit = Date.now() - ITEM_KEEP_MS;
+      const old = this.snap.items.filter((x) => x.at < limit && (x.done || x.failed));
+      if (old.length) this.removeItems(old.map((x) => x.id));
+      if (!this.snap.items.length && this.sweeper) {
+        clearInterval(this.sweeper);
+        this.sweeper = null;
+      }
+    }, 15_000);
+  }
+
+  private removeItems(ids: string[]) {
+    for (const it of this.snap.items) if (ids.includes(it.id) && it.url) URL.revokeObjectURL(it.url);
+    this.set({ items: this.snap.items.filter((x) => !ids.includes(x.id)) });
+    void write('zeeshare', [], ids).catch(() => {});
+  }
+
+  /** Delete one item from this device's chat (the other device keeps its own until its 5 minutes are over). */
+  deleteItem(id: string) {
+    this.removeItems([id]);
   }
   private patchItem(id: string, patch: Partial<Item>, soon = false) {
     const i = this.snap.items.findIndex((x) => x.id === id);
@@ -288,6 +322,7 @@ export class ZeeSession {
       }
     }
     this.set({ items: await historyOf(saved.thread) });
+    this.startSweeper();
     if (!exists) {
       // the other device disconnected while this one was away: the chat stays, and can go on (Continue / Join again)
       this.ended(true);
@@ -308,6 +343,7 @@ export class ZeeSession {
     this.thread = last.thread;
     this.code = last.code;
     this.set({ state: 'ended', role: last.role, peer: last.peer, code: last.code, items: await historyOf(last.thread) });
+    this.startSweeper();
     return true;
   }
 
@@ -718,7 +754,7 @@ export class ZeeSession {
         this.sendWire({ t: 'text', id, text: body, at });
         this.patchItem(id, { progress: 1, done: true });
       } else {
-        await commit([{ path: `${sessionPath(this.sid!)}/items/${id}`, data: { from: this.role, kind: 'text', text: body, at, expiresAt: later(ITEM_LIFE_MS) } }], anon);
+        await commit([{ path: `${sessionPath(this.sid!)}/items/${id}`, data: { from: this.role, kind: 'text', text: body, at, expiresAt: later(ITEM_KEEP_MS) } }], anon);
         this.patchItem(id, { progress: 1, done: true, waiting: true });
       }
     }, id);
@@ -746,7 +782,7 @@ export class ZeeSession {
           this.sendWire({ t: 'text', id, text: body, at: it.at });
           this.patchItem(id, { progress: 1, done: true });
         } else {
-          await commit([{ path: `${sessionPath(this.sid!)}/items/${id}`, data: { from: this.role, kind: 'text', text: body, at: it.at, expiresAt: later(ITEM_LIFE_MS) } }], anon);
+          await commit([{ path: `${sessionPath(this.sid!)}/items/${id}`, data: { from: this.role, kind: 'text', text: body, at: it.at, expiresAt: later(ITEM_KEEP_MS) } }], anon);
           this.patchItem(id, { progress: 1, done: true, waiting: true });
         }
       }, id);
@@ -792,10 +828,10 @@ export class ZeeSession {
     const b64 = await toBase64(file);
     const count = Math.max(1, Math.ceil(b64.length / RELAY_PIECE_CHARS));
     for (let i = 0; i < count; i++) {
-      await commit([{ path: `${base}/pieces/${id}_${i}`, data: { d: b64.slice(i * RELAY_PIECE_CHARS, (i + 1) * RELAY_PIECE_CHARS), expiresAt: later(ITEM_LIFE_MS) } }], anon);
+      await commit([{ path: `${base}/pieces/${id}_${i}`, data: { d: b64.slice(i * RELAY_PIECE_CHARS, (i + 1) * RELAY_PIECE_CHARS), expiresAt: later(ITEM_KEEP_MS) } }], anon);
       this.patchItem(id, { progress: (i + 1) / (count + 1) }, true);
     }
-    await commit([{ path: `${base}/items/${id}`, data: { from: this.role, kind: 'file', name: file.name.slice(0, 255), mime: file.type.slice(0, 120), size: file.size, pieces: count, at, expiresAt: later(ITEM_LIFE_MS) } }], anon);
+    await commit([{ path: `${base}/items/${id}`, data: { from: this.role, kind: 'file', name: file.name.slice(0, 255), mime: file.type.slice(0, 120), size: file.size, pieces: count, at, expiresAt: later(ITEM_KEEP_MS) } }], anon);
     this.patchItem(id, { progress: 1, done: true, waiting: true });
   }
 
@@ -804,6 +840,12 @@ export class ZeeSession {
     this.relayed.add(id);
     const at = typeof d.at === 'number' ? d.at : Date.now();
     const base = sessionPath(sid);
+    if (at < Date.now() - ITEM_KEEP_MS) {
+      // its 5 minutes are over: removed without showing
+      const pieces = d.kind === 'file' ? Math.min(32, Math.max(0, Number(d.pieces) || 0)) : 0;
+      await commit([{ path: `${base}/items/${id}`, delete: true }, ...Array.from({ length: pieces }, (_, i) => ({ path: `${base}/pieces/${id}_${i}`, delete: true as const }))], anon).catch(() => {});
+      return;
+    }
     if (d.kind === 'text' && typeof d.text === 'string') {
       this.addItem({ id, mine: false, kind: 'text', text: d.text.slice(0, MAX_TEXT), progress: 1, done: true, at });
       await commit([{ path: `${base}/items/${id}`, delete: true }], anon).catch(() => {});
@@ -846,7 +888,10 @@ export class ZeeSession {
 
   /** Ended (by either side, or the session is gone): the history stays here, with Continue / Join again. */
   private ended(byOther: boolean) {
-    const sid = this.sid;
+    // once only: the "bye" and the session disappearing can both report the end; the second must not overwrite
+    // what Continue / Join again need (the old session id)
+    if (this.snap.state === 'ended' && !this.sid) return;
+    const sid = this.sid ?? readLast()?.prevSid ?? null;
     this.stopAll();
     if (this.thread && /^\d{6}$/.test(this.code)) saveLast({ role: this.role, peer: this.snap.peer ?? '', code: this.code, thread: this.thread, ...(sid ? { prevSid: sid } : {}) });
     save(null);

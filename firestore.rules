@@ -52,10 +52,17 @@ service cloud.firestore {
       let name = /databases/$(database)/documents/usernames/$(supportName());
       return exists(name) && get(name).data.uid in chatId.split('_');
     }
-    // "Deletes 1 hour after it's seen": a reader may only move a delete time earlier, to about an hour from now.
+    // "Delete after seen" (5 min or 1 hour, chosen per chat): a reader may only move a delete time earlier, to 2-90 min from now.
     function seenLife(t, old) {
       return t is timestamp && t < old
-        && t > request.time + duration.value(30, 'm') && t < request.time + duration.value(90, 'm');
+        && t > request.time + duration.value(2, 'm') && t < request.time + duration.value(90, 'm');
+    }
+    // "As soon as seen" (seenDelete 1): once everyone has seen it, the reader deletes it on leaving the chat, so the delete
+    // time may be moved to now (up to 5 min back for clocks, at most 2 min ahead), only in a chat set to it.
+    function burnLife(chatId, t, old) {
+      return t is timestamp && t < old
+        && t > request.time - duration.value(5, 'm') && t < request.time + duration.value(2, 'm')
+        && get(/databases/$(database)/documents/chats/$(chatId)).data.get('seenDelete', 60) == 1;
     }
     // Voice messages: once everyone it was sent to has played it, it deletes a minute later (1-5 min from now).
     function heardLife(t, old) {
@@ -206,7 +213,7 @@ service cloud.firestore {
       // Members may: mark the chat read (their own unread = 0 and readAt = now), leave a group, update the preview and
       // the others' unread counts with a message they just sent, or fix the preview after deleting their last message.
       allow update: if signedIn() && me() in resource.data.members
-        && (markRead() || leaveGroup() || sentMessage(chatId) || deletedLast(chatId) || seenLast(chatId) || heardLast(chatId) || setEmergency());
+        && (markRead() || leaveGroup() || sentMessage(chatId) || deletedLast(chatId) || seenLast(chatId) || heardLast(chatId) || setEmergency() || setSeenDelete(chatId));
 
       // the preview of a voice message everyone has played deletes with it, a minute from now
       function heardLast(chatId) {
@@ -226,16 +233,24 @@ service cloud.firestore {
           && now[me()] is bool;
       }
 
+      // "Delete after seen" for this chat (minutes: 1 = as soon as seen, 5, 60, or 0 = 24 h after sending): any member changes it, not in support
+      function setSeenDelete(chatId) {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seenDelete'])
+          && request.resource.data.seenDelete in [0, 1, 5, 60]
+          && !isSupport(chatId);
+      }
+
       // the preview of a message that was just seen deletes with it, an hour from now
       function seenLast(chatId) {
         return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['last'])
           && request.resource.data.last.diff(resource.data.last).affectedKeys().hasOnly(['expiresAt'])
-          && seenLife(request.resource.data.last.expiresAt, resource.data.last.expiresAt)
+          && (seenLife(request.resource.data.last.expiresAt, resource.data.last.expiresAt) || burnLife(chatId, request.resource.data.last.expiresAt, resource.data.last.expiresAt))
           && !isSupport(chatId);
       }
 
       function validNewChat(chatId, d) {
-        return d.keys().hasOnly(['type', 'members', 'name', 'createdBy', 'unread', 'readAt', 'last'])
+        return d.keys().hasOnly(['type', 'members', 'name', 'createdBy', 'unread', 'readAt', 'last', 'seenDelete'])
+          && (!('seenDelete' in d) || d.seenDelete in [0, 1, 5, 60])
           && d.createdBy == me()
           && d.members is list
           && me() in d.members
@@ -318,7 +333,7 @@ service cloud.firestore {
         allow update: if signedIn() && me() in chatDoc(chatId).data.members
           && ((resource.data.from != me()
             && ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['expiresAt'])
-              && seenLife(request.resource.data.expiresAt, resource.data.expiresAt)
+              && (seenLife(request.resource.data.expiresAt, resource.data.expiresAt) || burnLife(chatId, request.resource.data.expiresAt, resource.data.expiresAt))
               && !isSupport(chatId))
               || heardVoice()))
             || editText());
@@ -439,7 +454,7 @@ service cloud.firestore {
         // the file's pieces delete with the seen message, an hour from now (a played voice message: a minute)
         allow update: if signedIn() && me() in chatDoc(chatId).data.members
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['expiresAt'])
-          && ((seenLife(request.resource.data.expiresAt, resource.data.expiresAt) && !isSupport(chatId))
+          && (((seenLife(request.resource.data.expiresAt, resource.data.expiresAt) || burnLife(chatId, request.resource.data.expiresAt, resource.data.expiresAt)) && !isSupport(chatId))
             || (heardLife(request.resource.data.expiresAt, resource.data.expiresAt)
               && get(/databases/$(database)/documents/chats/$(chatId)/messages/$(msgId)).data.kind == 'voice'));
       }

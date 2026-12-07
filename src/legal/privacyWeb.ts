@@ -27,7 +27,11 @@ export function privacyWebSections(t: Translate): PolicySection[] {
         t('Google (storage.googleapis.com): face detection for Blur faces and Passport photo'),
         t('jsDelivr (cdn.jsdelivr.net): language files for text recognition'),
       ],
-      after: [t('These services see an ordinary download request (your IP address and browser), never your files.')],
+      after: [
+        t('These services see an ordinary download request (your IP address and browser), never your files.'),
+        t('Web page to PDF: the link you paste goes to ZipyZee\'s own server, which fetches that page and hands it to your browser to make the PDF. Neither the link nor the page is stored or logged; the website you link sees a request from our server.'),
+        t('Camera translate reads the text in your browser and translates it with your browser\'s own translator (in Chrome and Edge it works on your device; the browser downloads the language pack once). If your browser can\'t, "Open in Google Translate" sends the text to Google, only when you click it.'),
+      ],
     },
     {
       id: 'browser',
@@ -36,14 +40,14 @@ export function privacyWebSections(t: Translate): PolicySection[] {
       rows: [
         { what: t('Your language and light / dark theme'), why: t('Showing the site the way you chose'), kept: t('Until you change it (the language is a cookie for 1 year)') },
         { what: t('Recent photos'), why: t('Picking them again quickly in photo tools'), kept: t('1 hour') },
-        { what: t('Text editor documents, resumes and Make with Zee documents'), why: t('So your work is there when you come back'), kept: t('Until you delete them (Make with Zee: 24 hours after the last change)') },
-        { what: t('ZeeShare history'), why: t('Showing what you shared with your other device'), kept: t('Until you tap Clear history') },
+        { what: t('ZeeEditor documents, resumes and ZeeMake documents'), why: t('So your work is there when you come back'), kept: t('Until you delete them (ZeeMake: 24 hours after the last change)') },
+        { what: t('ZeeShare history'), why: t('Showing what you shared with your other device'), kept: t('5 minutes after it was shared (Download keeps a copy)') },
       ],
       after: [t('We don\'t use advertising or tracking cookies, and there is no analytics on this website.')],
     },
     {
       id: 'ai',
-      title: t('3. Make with Zee (AI)'),
+      title: t('3. ZeeMake (AI)'),
       paragraphs: [
         t('When you ask Zee to make or change a document, what you typed (and, for a change, the document\'s text) is sent to Google\'s Gemini through Google Firebase to write the answer. We don\'t keep it. Google handles it under its own terms for the Gemini API.'),
         t('To stop misuse, these requests are checked by Firebase App Check, which uses Google reCAPTCHA. reCAPTCHA may look at signals from your browser; Google\'s privacy policy applies to it.'),
@@ -73,13 +77,13 @@ export function privacyWebSections(t: Translate): PolicySection[] {
         t('ZeeShare sends text, photos and files straight from one of your devices to the other over an encrypted WebRTC link. No account is needed, and what goes over the direct link is not stored anywhere.'),
         t('To connect the two devices, a pairing room with the 6-digit code, the connection details and the device names (like "Chrome on Android") is kept in Google Firebase for up to 15 minutes. Google\'s STUN servers see both devices\' IP addresses to set up the direct link.'),
         t('While the devices are paired, a small session record (the device names and connection details) stays in Firebase so they can reconnect. It is deleted when either device taps Disconnect, or after 30 days without use.'),
-        t('When there\'s no direct link (the other device is closed, or the network doesn\'t allow one), what you send waits in Firebase for the other device: up to 7 days, and it is deleted as soon as the other device receives it.'),
+        t('When there\'s no direct link (the other device is closed, or the network doesn\'t allow one), what you send waits in Firebase for the other device: up to 5 minutes, and it is deleted as soon as the other device receives it. Everything shared leaves the chat on both devices 5 minutes after it was sent.'),
       ],
     },
     {
       id: 'share',
       title: t('6. Who we share data with'),
-      paragraphs: [t('Only the services above, and only to do what you asked: Google (Firebase for chat, ZeeShare and AI; Gemini; reCAPTCHA; STUN), Hugging Face and jsDelivr for downloads. We don\'t sell or rent your data, and we don\'t show ads on this website.')],
+      paragraphs: [t('Only the services above, and only to do what you asked: Google (Firebase for chat, ZeeShare and AI; Gemini; reCAPTCHA; STUN), Hugging Face and jsDelivr for downloads, and the website whose link you give Web page to PDF. We don\'t sell or rent your data, and we don\'t show ads on this website.')],
     },
     {
       id: 'children',

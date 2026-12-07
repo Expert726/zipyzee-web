@@ -2113,7 +2113,7 @@ export const ur: Record<string, string> = {
   "Your images are ready": "آپ کی تصاویر تیار ہیں",
   "One image for each of the {count} pages": "{count} صفحات میں سے ہر ایک کی ایک تصویر",
   "Making your file": "آپ کی فائل بن رہی ہے",
-  "Text editor": "ٹیکسٹ ایڈیٹر",
+  "ZeeEditor": "زی ایڈیٹر",
   "Write in Urdu or English, save as PDF or image": "اردو یا انگریزی میں لکھیں، PDF یا تصویر کے طور پر محفوظ کریں",
   // Compress PDF: methods and preview
   "Photos {size}": "تصاویر {size}",
@@ -2453,7 +2453,7 @@ export const ur: Record<string, string> = {
   "Make it a document": "اسے دستاویز بنائیں",
   "Make it from": "کس سے بنائیں",
   "Make something new": "کچھ نیا بنائیں",
-  "Make with Zee": "Zee سے بنائیں",
+  "ZeeMake": "زی میک",
   "Marks": "نمبر",
   "Match column A with column B.": "کالم A کو کالم B سے ملائیں۔",
   "Match the columns": "کالم ملائیں",
@@ -2546,7 +2546,7 @@ export const ur: Record<string, string> = {
   "{done} of {total} done": "{total} میں سے {done} مکمل",
   "{n} marks": "{n} نمبر",
   // Privacy: Make with Zee
-  "What you ask \"Make with Zee\" to make, and the notes, PDF text or photo text you choose for it": "آپ \"Zee سے بنائیں\" سے جو بنواتے ہیں، اور اس کے لیے چنے گئے نوٹس، PDF یا تصویر کا متن",
+  "What you ask \"ZeeMake\" to make, and the notes, PDF text or photo text you choose for it": "آپ \"زی میک\" سے جو بنواتے ہیں، اور اس کے لیے چنے گئے نوٹس، PDF یا تصویر کا متن",
   "Sent to Google's Gemini (through Firebase AI Logic) to write the quiz, notes or list. We don't store it; the document stays on your phone": "کوئز، نوٹس یا فہرست لکھنے کے لیے Google کے Gemini (Firebase AI Logic کے ذریعے) کو بھیجا جاتا ہے۔ ہم اسے محفوظ نہیں کرتے؛ دستاویز آپ کے فون پر رہتی ہے",
   "Not kept by us. The document on your phone deletes 24 hours after your last change": "ہم اسے نہیں رکھتے۔ آپ کے فون پر دستاویز آخری تبدیلی کے 24 گھنٹے بعد حذف ہو جاتی ہے",
   // Files folders, Extract archive, Make a ZIP

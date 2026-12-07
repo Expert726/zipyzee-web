@@ -22,6 +22,7 @@ import { QrEditor } from './qr/QrEditor';
 import { OcrEditor } from './ocr/OcrEditor';
 import { CardEditor } from './ocr/CardEditor';
 import { ArchiveEditor } from './ArchiveEditor';
+import { SheetEditor } from './SheetEditor';
 
 /** onReplace opens the file picker (it adds to the list on a many-files tool); onFiles changes the list (Collage). */
 export type CustomSetupProps = { tool: Tool; files: File[]; onStart: (values: OptionValues) => void; onReplace: () => void; onFiles?: (files: File[]) => void };
@@ -50,6 +51,7 @@ export const CUSTOM_SETUPS: Record<string, (p: CustomSetupProps) => React.ReactE
   'urdu-ocr': OcrEditor,
   'business-card': CardEditor,
   'extract-archive': ArchiveEditor,
+  'edit-sheet': SheetEditor,
 };
 
 /** Tools whose step 4 is their own screen (the app's CUSTOM_RESULTS). */

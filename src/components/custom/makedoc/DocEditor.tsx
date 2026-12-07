@@ -121,7 +121,7 @@ export function DocEditor({ doc, onBack }: { doc: ZeeDoc; onBack: () => void }) 
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={onBack} className="inline-flex items-center gap-1 min-h-10 px-2 rounded-full text-sm font-medium text-secondary hover:text-text">
           <ChevronLeft size={18} className="flip-rtl" aria-hidden="true" />
-          {t('Make with Zee')}
+          {t('ZeeMake')}
         </button>
         <span className={`text-[13px] ms-1 ${error ? 'text-error' : showSaved ? 'text-success' : 'text-secondary'}`} aria-live="polite">
           {error ? t('Couldn\'t save in this browser. Remove a big picture or free some space.') : showSaved ? t('Saved') : deletesIn(doc.expiresAt, t)}

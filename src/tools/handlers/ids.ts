@@ -41,6 +41,7 @@ export const WEB_TOOLS = new Set([
   'excel-to-pdf',
   'excel-to-image',
   'convert-sheet',
+  'edit-sheet',
   'merge-excel',
   'pdf-to-excel',
   'pdf-to-text',
@@ -62,7 +63,11 @@ export const WEB_TOOLS = new Set([
   'age-calculator',
   'text-editor',
   'make-doc',
+  'zee-share',
+  'camera-translate',
+  'url-to-pdf',
+  'word-to-pdf',
 ]);
 
 /** Tools with their own screen (src/components/custom), no file flow. */
-export const CUSTOM_IDS = new Set(['calculator', 'age-calculator', 'text-editor', 'make-doc']);
+export const CUSTOM_IDS = new Set(['calculator', 'age-calculator', 'text-editor', 'make-doc', 'zee-share', 'camera-translate', 'url-to-pdf', 'word-to-pdf']);

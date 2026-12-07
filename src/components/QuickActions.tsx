@@ -9,8 +9,8 @@ import { tr, type Language } from '@/i18n';
 export function QuickActions({ lang }: { lang: Language }) {
   const t = (s: string) => tr(lang, s);
   const items = [
-    { href: `/${lang}/tools/text-editor`, icon: NotebookPen, label: t('Text editor'), sub: t('Write and print') },
-    { href: `/${lang}/tools/make-doc`, icon: WandSparkles, label: t('Make with Zee'), sub: t('Papers and notes') },
+    { href: `/${lang}/tools/text-editor`, icon: NotebookPen, label: t('ZeeEditor'), sub: t('Write and print') },
+    { href: `/${lang}/tools/make-doc`, icon: WandSparkles, label: t('ZeeMake'), sub: t('Papers and notes') },
     { href: `/${lang}/zee`, icon: Sparkles, label: t('Ask Zee'), sub: t('AI answers'), lime: true },
   ];
   return (

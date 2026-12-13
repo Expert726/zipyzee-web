@@ -5,6 +5,9 @@
 import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app';
 import { getToken, initializeAppCheck, ReCaptchaEnterpriseProvider, type AppCheck } from 'firebase/app-check';
 import { getAI, getGenerativeModel, GoogleAIBackend, Schema, type ObjectSchema } from 'firebase/ai';
+
+/** One earlier turn of a Zee conversation, for Gemini's chat history. */
+export type ZeeTurn = { role: 'user' | 'model'; text: string };
 import { t } from '@/i18n';
 import { FIREBASE_CONFIG } from '@/config';
 
@@ -75,6 +78,32 @@ export async function generateJson(prompt: string, systemInstruction: string, sc
   } catch (e) {
     if (signal?.aborted) throw new ZeeError(t('Cancelled'));
     if (e instanceof SyntaxError) throw new ZeeError(t('Zee couldn\'t make it this time. Try again.'));
+    throw zeeError(e);
+  }
+}
+
+/**
+ * Ask Zee: the answer streams in, piece by piece (onPiece gets the whole text so far). `history` = earlier turns,
+ * oldest first; `system` = Zee's instructions (src/zee/prompt.ts) or the PDF tutor's. Stops when `signal` aborts.
+ */
+export async function streamZee(system: string, history: ZeeTurn[], question: string, onPiece: (soFar: string) => void, signal?: AbortSignal): Promise<string> {
+  try {
+    const ai = getAI(firebase(), { backend: new GoogleAIBackend() });
+    const model = getGenerativeModel(ai, { model: ZEE_MODEL, systemInstruction: system });
+    // a conversation starts with the person, never with a lone answer
+    const turns = [...history];
+    while (turns[0]?.role === 'model') turns.shift();
+    const chat = model.startChat({ history: turns.map((h) => ({ role: h.role, parts: [{ type: 'text' as const, text: h.text }] })) });
+    const res = await chat.sendMessageStream(question, signal ? { signal } : undefined);
+    let text = '';
+    for await (const chunk of res.stream) {
+      if (signal?.aborted) break;
+      text += chunk.text();
+      onPiece(text);
+    }
+    return text;
+  } catch (e) {
+    if (signal?.aborted) throw new ZeeError(t('Stopped'));
     throw zeeError(e);
   }
 }

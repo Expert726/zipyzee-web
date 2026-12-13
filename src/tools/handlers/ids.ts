@@ -67,7 +67,8 @@ export const WEB_TOOLS = new Set([
   'camera-translate',
   'url-to-pdf',
   'word-to-pdf',
+  'ppt-to-pdf',
 ]);
 
 /** Tools with their own screen (src/components/custom), no file flow. */
-export const CUSTOM_IDS = new Set(['calculator', 'age-calculator', 'text-editor', 'make-doc', 'zee-share', 'camera-translate', 'url-to-pdf', 'word-to-pdf']);
+export const CUSTOM_IDS = new Set(['calculator', 'age-calculator', 'text-editor', 'make-doc', 'zee-share', 'camera-translate', 'url-to-pdf', 'word-to-pdf', 'ppt-to-pdf']);

@@ -9,6 +9,7 @@ import { useLanguage, useT } from '@/i18n/client';
 import type { Translate } from '@/i18n';
 import { TOOL_COUNT, TOOLS } from '@/tools/registry';
 import { CATEGORY_NAMES } from '@/tools/categories';
+import { matchTools } from '@/zee/toolMatch';
 
 type Hit = { key: string; href: string; name: string; note: string; icon: LucideIcon; ready: boolean; score: number };
 
@@ -44,6 +45,9 @@ function useHits(query: string, t: Translate): Hit[] {
       ready: !!x.web && !x.comingSoon,
       score: Math.max(matchScore(q, t(x.name), [t(x.description), x.description, t(CATEGORY_NAMES[x.category])]), matchScore(q, x.name, [x.description])),
     }));
+    // the app's tool matching (Zee's toolMatch): synonyms and Roman Urdu ("combine pdfs", "pdf chota karo")
+    const meant = new Set(matchTools(q, 4).map((x) => x.id));
+    for (const h of tools) if (meant.has(h.key)) h.score = Math.max(h.score, 90);
     const pages: Hit[] = PAGES(t).map((p) => ({ ...p, score: matchScore(q, p.name, [p.note, p.key]) }));
     // ready tools before "soon" ones with the same score
     return [...pages, ...tools]

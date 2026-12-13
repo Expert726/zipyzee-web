@@ -11,7 +11,8 @@ import {
 import { t } from '@/i18n';
 import { SUPPORT_USERNAME } from '@/config';
 import { firebase } from '@/lib/firebase';
-import { directChatId, HEARD_LIFE_MS, heardByAll, lastPreview, messageLifeMs, SEEN_LIFE_MS, usernameBase, usernameCandidates } from './format';
+import { asSeenDelete, directChatId, HEARD_LIFE_MS, heardByAll, lastPreview, messageLifeMs, SEEN_LIFE_MS, usernameBase, usernameCandidates, type SeenDelete } from './format';
+import { chatPrefs } from './prefs';
 import type { Chat, ChatFile, Message, Profile, Role } from './types';
 import { commit, CommitError, plusOne, serverTime } from './rest';
 
@@ -239,7 +240,7 @@ const toChat = (id: string, d: DocumentData): Chat => {
     last: d.last ? { id: d.last.id, kind: d.last.kind ?? 'text', text: d.last.text ?? '', from: d.last.from, at: ms(d.last.at), expiresAt: ms(d.last.expiresAt), opened: !!d.last.opened } : undefined,
     unread: d.unread ?? {},
     readAt,
-    emergency: d.emergency ?? {},
+    seenDelete: asSeenDelete(d.seenDelete),
   };
 };
 
@@ -277,22 +278,30 @@ export function supportUid(): Promise<string | null> {
 export async function openSupportChat(me: string): Promise<string> {
   const uid = await supportUid();
   if (!uid || uid === me) throw new ChatError(t('Support chat isn\'t available right now. Try again later.'));
-  return openDirectChat(me, uid);
+  return openDirectChat(me, uid, true);
 }
 
-/** The 1-to-1 chat with someone (same id as the app makes: both uids sorted); created the first time. */
-export async function openDirectChat(me: string, other: string): Promise<string> {
+/**
+ * The 1-to-1 chat with someone (same id as the app makes: both uids sorted); created the first time, with my default
+ * "Messages delete" (not in the ZipyZee Team chat, which keeps messages 30 days), like the app.
+ */
+export async function openDirectChat(me: string, other: string, withTeam = false): Promise<string> {
   const id = directChatId(me, other);
   const r = doc(db(), 'chats', id);
-  if (!(await getDoc(r)).exists()) await setDoc(r, { type: 'direct', members: [me, other].sort(), createdBy: me, unread: { [me]: 0, [other]: 0 }, readAt: {} });
+  if (!(await getDoc(r)).exists())
+    await setDoc(r, { type: 'direct', members: [me, other].sort(), createdBy: me, unread: { [me]: 0, [other]: 0 }, readAt: {}, ...(withTeam ? {} : { seenDelete: chatPrefs().seenDelete }) });
   return id;
 }
+
+/** "Messages delete" in a chat: any member changes it for everyone in the chat (the app's setSeenDelete). */
+export const setSeenDelete = (chatId: string, minutes: SeenDelete) => updateDoc(doc(db(), 'chats', chatId), { seenDelete: minutes });
 
 export async function createGroup(me: string, name: string, others: string[]): Promise<string> {
   const r = doc(collection(db(), 'chats'));
   const members = [me, ...others.filter((u) => u !== me)];
   await setDoc(r, {
     type: 'group', name: name.trim(), members, createdBy: me, unread: Object.fromEntries(members.map((u) => [u, 0])), readAt: {},
+    seenDelete: chatPrefs().seenDelete,
     last: { kind: 'system', text: 'Group created', from: me, at: serverTimestamp(), expiresAt: Timestamp.fromMillis(Date.now() + 24 * 60 * 60 * 1000) },
   });
   return r.id;
@@ -303,10 +312,14 @@ export const markRead = (chatId: string, me: string) => updateDoc(doc(db(), 'cha
 
 const chunksOf = (chatId: string, msgId: string) => collection(db(), 'chats', chatId, 'files', msgId, 'chunks');
 
-/** "Deletes 1 hour after it's seen": the reader moves these messages (and their file pieces) to an hour from now. */
-export async function shortenSeen(chatId: string, msgs: Message[], lastId?: string) {
-  if (!msgs.length) return;
-  const at = Timestamp.fromMillis(Date.now() + SEEN_LIFE_MS);
+/**
+ * "Deletes N minutes after it's seen": the reader moves these messages (and their file pieces, and the chat preview)
+ * to that long from now (firestore.rules allows only shorter, not in the ZipyZee Team chat). lifeMs from the chat's
+ * "Messages delete" (format.ts seenLifeMs); 0 = off.
+ */
+export async function shortenSeen(chatId: string, msgs: Message[], lastId?: string, lifeMs = SEEN_LIFE_MS) {
+  if (!msgs.length || lifeMs <= 0) return;
+  const at = Timestamp.fromMillis(Date.now() + lifeMs);
   const batch = writeBatch(db());
   for (const m of msgs.slice(0, 40)) {
     batch.update(doc(db(), 'chats', chatId, 'messages', m.id), { expiresAt: at });
@@ -315,6 +328,33 @@ export async function shortenSeen(chatId: string, msgs: Message[], lastId?: stri
   if (lastId && msgs.some((m) => m.id === lastId)) batch.update(doc(db(), 'chats', chatId), { 'last.expiresAt': at });
   await batch.commit();
 }
+
+/**
+ * "As soon as seen": messages everyone has seen are deleted for everyone as the last reader leaves the chat. Their
+ * delete time is moved to now first (firestore.rules burnLife), then they're expired, so any member may delete them.
+ */
+export async function burnSeen(chatId: string, msgs: Message[], lastId?: string) {
+  const list = msgs.slice(0, 40);
+  if (!list.length) return;
+  const at = Timestamp.fromMillis(Date.now() - 1000);
+  const mark = writeBatch(db());
+  for (const m of list) {
+    mark.update(doc(db(), 'chats', chatId, 'messages', m.id), { expiresAt: at });
+    for (let i = 0; i < (m.file?.chunks ?? 0); i++) mark.update(doc(chunksOf(chatId, m.id), String(i)), { expiresAt: at });
+  }
+  if (lastId && list.some((m) => m.id === lastId)) mark.update(doc(db(), 'chats', chatId), { 'last.expiresAt': at });
+  await mark.commit();
+  const remove = writeBatch(db());
+  for (const m of list) {
+    remove.delete(doc(db(), 'chats', chatId, 'messages', m.id));
+    for (let i = 0; i < (m.file?.chunks ?? 0); i++) remove.delete(doc(chunksOf(chatId, m.id), String(i)));
+  }
+  await remove.commit();
+}
+
+/** My block list, live (users/{me}/private/blocks: the rules stop a blocked person's messages in our 1-to-1 chat). */
+export const watchBlocked = (me: string, cb: (uids: string[]) => void) =>
+  onSnapshot(doc(db(), 'users', me, 'private', 'blocks'), (s) => cb(((s.data()?.uids as string[] | undefined) ?? []).filter((x) => typeof x === 'string')), () => cb([]));
 
 export const setBlocked = (me: string, uid: string, on: boolean) => setDoc(doc(db(), 'users', me, 'private', 'blocks'), { uids: on ? arrayUnion(uid) : arrayRemove(uid) }, { merge: true });
 
@@ -428,6 +468,55 @@ export async function sendFile(chatId: string, from: string, file: File, extra: 
   const name = file.name.replace(/[\\/:*?"<>|]/g, '_').slice(0, 120) || 'file';
   const meta: ChatFile = { path: `chats/${chatId}/${msgRef.id}/${name}`, name, size: file.size, mimeType: file.type || 'application/octet-stream', chunks: count, ...(extra.pages ? { pages: extra.pages } : {}) };
   await postMessage(chatId, from, { kind: 'file', file: meta, ...(extra.viewOnce ? { viewOnce: true } : {}), ...(extra.allowSave === false ? { allowSave: false } : {}) }, msgRef.id);
+}
+
+/**
+ * A voice message (up to a minute, recorded in the browser): stored like a chat file, in pieces, with its length (the
+ * app's sendVoice). The browser records AAC in MP4 where it can, else Opus in WebM; the app's player reads the format
+ * from the file itself, so both play on phones. It deletes a minute after everyone has played it, or after 24 hours.
+ */
+export async function sendVoice(chatId: string, from: string, audio: Blob, seconds: number) {
+  const msgRef = doc(collection(db(), 'chats', chatId, 'messages'));
+  const expiresAt = Timestamp.fromMillis(Date.now() + messageLifeMs(chatId, await supportUid()));
+  const b64 = await toBase64(audio);
+  const count = Math.max(1, Math.ceil(b64.length / CHUNK_CHARS));
+  try {
+    for (let i = 0; i < count; i++) await commit([{ path: `chats/${chatId}/files/${msgRef.id}/chunks/${i}`, data: { d: b64.slice(i * CHUNK_CHARS, (i + 1) * CHUNK_CHARS), from, expiresAt } }]);
+  } catch {
+    throw new ChatError(t('Could not send the voice message. Check your connection and try again.'));
+  }
+  const mp4 = /mp4|aac|m4a/i.test(audio.type);
+  const name = mp4 ? 'voice.m4a' : 'voice.webm';
+  const file: ChatFile = { path: `chats/${chatId}/${msgRef.id}/${name}`, name, size: audio.size, mimeType: mp4 ? 'audio/mp4' : 'audio/webm', chunks: count };
+  await postMessage(chatId, from, { kind: 'voice', file, duration: Math.min(60, Math.max(1, Math.round(seconds))) }, msgRef.id);
+}
+
+export type ReportKind = 'message' | 'user' | 'ai';
+
+/**
+ * Report to the ZipyZee team (Firestore reports, write-only: read in the console; the app's sendReport). message:
+ * someone else's chat message (its words or file name, and where it is); user: a person in a chat.
+ */
+export async function sendReport(by: string, r: { kind: ReportKind; chatId?: string; msgId?: string; reported?: string; text?: string }) {
+  await setDoc(doc(collection(db(), 'reports')), {
+    kind: r.kind,
+    ...(r.chatId ? { chatId: r.chatId } : {}),
+    ...(r.msgId ? { msgId: r.msgId } : {}),
+    ...(r.reported ? { reported: r.reported } : {}),
+    ...(r.text ? { text: r.text.slice(0, 1000) } : {}),
+    by,
+    createdAt: serverTimestamp(),
+  });
+}
+
+/** Forward: a message of another chat sent again here (text, link, file or voice note, the file read back first). */
+export async function forwardMessage(m: Message, fromChat: string, toChat: string, me: string) {
+  if (m.kind === 'text' && m.text) return sendText(toChat, me, m.text);
+  if (m.kind === 'link' && m.link) return sendLink(toChat, me, { url: m.link.url, domain: m.link.domain }, m.text);
+  if (!m.file) throw new ChatError(t('Not forwarded'));
+  const blob = await readFile(fromChat, m.id, m.file);
+  if (m.kind === 'voice') return sendVoice(toChat, me, blob, m.duration ?? 1);
+  return sendFile(toChat, me, new File([blob], m.file.name, { type: m.file.mimeType }), { ...(m.file.pages ? { pages: m.file.pages } : {}) });
 }
 
 /** A chat file's contents, put back together from its pieces. */

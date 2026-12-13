@@ -8,7 +8,7 @@ const avatarColors: { bg: string; fg: string }[] = [
   { bg: '#EDE9FE', fg: '#5B21B6' },
   { bg: '#FEF3C7', fg: '#92400E' },
 ];
-import type { Chat, ChatLast, Message } from './types';
+import type { ChatLast, Message } from './types';
 import { t } from '@/i18n';
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
@@ -23,14 +23,37 @@ export const isSupportChat = (chatId: string, supportUid: string | null | undefi
 export const SEEN_LIFE_MS = 60 * 60 * 1000;
 
 /**
+ * "Delete after seen", set per chat by any member (chats/{id}.seenDelete, in minutes): 1 = as soon as seen, 5, 60 or
+ * 0 = off (messages go 24 hours after they're sent, seen or not). A chat without it uses 60. New chats start with
+ * Settings' choice.
+ */
+export type SeenDelete = 1 | 5 | 60 | 0;
+export const SEEN_CHOICES: SeenDelete[] = [1, 5, 60, 0];
+export const DEFAULT_SEEN_DELETE: SeenDelete = 60;
+export const asSeenDelete = (v: unknown): SeenDelete | undefined => (v === 1 || v === 5 || v === 60 || v === 0 ? v : undefined);
+/**
+ * "As soon as seen": a seen message stays on the reader's screen while they're in the chat and is deleted for everyone
+ * when they leave it (burnOnLeave). Meanwhile it's given this long, in case the app is closed before that.
+ */
+export const SEEN_NOW_HOLD_MS = 10 * 60_000;
+export const burnsOnLeave = (v: SeenDelete | undefined) => v === 1;
+/** How long a seen message has left in this chat (0 = it isn't shortened). */
+export const seenLifeMs = (v: SeenDelete | undefined) => (v === 1 ? SEEN_NOW_HOLD_MS : (v ?? DEFAULT_SEEN_DELETE) * 60_000);
+/** "As soon as seen", on leaving the chat: other people's messages everyone has now seen (pure). */
+export const seenToBurn = (messages: Message[], members: string[], readAt: Record<string, number>, me: string, now: number) =>
+  seenToShorten(messages, members, readAt, me, now, 1);
+
+/**
  * Messages that everyone has now seen (each member except the sender has opened the chat since it was sent, counting
  * me as reading now) and that still have more than an hour left: their delete time becomes an hour from now.
  * Only other people's messages: the reader shortens them. Never in the support chat (the caller checks).
  */
-export function seenToShorten(messages: Message[], members: string[], readAt: Record<string, number>, me: string, now: number): Message[] {
+export function seenToShorten(messages: Message[], members: string[], readAt: Record<string, number>, me: string, now: number, lifeMs = SEEN_LIFE_MS): Message[] {
+  if (lifeMs <= 0) return [];
+  const slack = Math.min(5 * 60_000, lifeMs);
   return messages.filter((m) => {
     // voice messages go a minute after they're played, not when seen
-    if (m.kind === 'voice' || m.from === me || !m.createdAt || m.expiresAt <= now + SEEN_LIFE_MS + 5 * 60_000) return false;
+    if (m.kind === 'voice' || m.from === me || !m.createdAt || m.expiresAt <= now + lifeMs + slack) return false;
     return members.filter((u) => u !== m.from).every((u) => (u === me ? now : readAt[u] ?? 0) >= m.createdAt);
   });
 }
@@ -46,8 +69,6 @@ export function heardByAll(m: Pick<Message, 'from' | 'heard'>, members: string[]
   return members.filter((u) => u !== m.from).every((u) => heard.has(u));
 }
 
-/** Emergency voice is on for a 1-to-1 chat when both people turned it on. */
-export const emergencyOn = (c: Pick<Chat, 'type' | 'members' | 'emergency'>) => c.type === 'direct' && c.members.length === 2 && c.members.every((u) => !!c.emergency?.[u]);
 
 /** 23 -> "0:23", 60 -> "1:00" */
 export const clockText = (seconds: number) => {

@@ -3,12 +3,16 @@
 // the .docx as Word lays it out (page size, margins, fonts, headers and footers, tables, pictures, Word's own page
 // breaks) inside the preview frame, and Save as PDF prints that frame with the browser: real text, links kept if
 // wanted. Options as in the app: page size (Same as file / A4 / Letter) and "Keep links clickable". Old .doc files
-// (Word 97-2003) can't be read in a browser: the screen asks to save them as .docx first. Nothing is uploaded.
+// (Word 97-2003) are read by src/tools/doc/readDoc.ts (text, paragraphs, headings, bold / italic / underline, sizes,
+// colours, tables, page breaks; no pictures) and laid out on A4 or Letter pages. Nothing is uploaded.
 import { useRef, useState } from 'react';
 import { AlertTriangle, Download, FileText, Loader2, Upload } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { fileStem } from '@/lib/format';
 import { Button } from '../ui/Button';
+import { DocError, docHtml, readDoc } from '@/tools/doc/readDoc';
+
+const isOldDoc = (f: File) => /\.doc$/i.test(f.name) || f.type === 'application/msword';
 
 type Size = 'same' | 'a4' | 'letter';
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -29,10 +33,8 @@ export function WordToPdf() {
   const choose = (f: File | undefined) => {
     if (!f) return;
     setError(null);
-    if (/\.doc$/i.test(f.name) || f.type === 'application/msword')
-      return setError(t('{name} is an old Word file (.doc). Open it in Word and save it as .docx, then try again.', { name: f.name }));
-    if (!/\.docx$/i.test(f.name) && f.type !== 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
-      return setError(t('{name} isn\'t a Word document. Choose a .docx file.', { name: f.name }));
+    if (!isOldDoc(f) && !/\.docx$/i.test(f.name) && f.type !== 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+      return setError(t('{name} isn\'t a Word document. Choose a .doc or .docx file.', { name: f.name }));
     if (f.size > MAX_BYTES) return setError(t('{name} is too large (over 50 MB).', { name: f.name }));
     setFile(f);
     // the frame is already there when a file is changed; a first file draws when the frame opens (onLoad)
@@ -48,6 +50,7 @@ export function WordToPdf() {
     doc.open();
     doc.write('<!doctype html><html><head><meta charset="utf-8"><style id="zz-page"></style></head><body style="margin:0"><div id="zz-doc"></div></body></html>');
     doc.close();
+    if (isOldDoc(f)) return drawOld(f, doc, keepLinks);
     try {
       const { renderAsync } = await import('docx-preview');
       await renderAsync(f, doc.getElementById('zz-doc')!, doc.head, {
@@ -72,6 +75,30 @@ export function WordToPdf() {
     }
   };
 
+  /** An old .doc: read here, laid out as pages of the chosen size (A4 for "Same as file": .doc keeps no size we read). */
+  const drawOld = async (f: File, doc: Document, keepLinks: boolean) => {
+    void keepLinks;
+    try {
+      const XLSX = await import('xlsx');
+      const blocks = readDoc(new Uint8Array(await f.arrayBuffer()), (b) => XLSX.CFB.read(b, { type: 'array' }));
+      if (!blocks.length) throw new DocError('damaged');
+      doc.getElementById('zz-doc')!.innerHTML = `<section class="zz-old">${docHtml(blocks)}</section>`;
+      const style = doc.createElement('style');
+      style.textContent = OLD_DOC_CSS;
+      doc.head.appendChild(style);
+      setState('ready');
+    } catch (e) {
+      setState('idle');
+      setError(
+        e instanceof DocError && e.reason === 'encrypted'
+          ? t('{name} is protected with a password. Remove the password in Word, then try again.', { name: f.name })
+          : e instanceof DocError && e.reason === 'old'
+            ? t('{name} was made by Word 95 or older. Open it in Word and save it as .docx, then try again.', { name: f.name })
+            : t('{name} couldn\'t be opened. It may be damaged, or protected with a password.', { name: f.name }),
+      );
+    }
+  };
+
   const save = () => {
     const w = frame.current?.contentWindow;
     const d = frame.current?.contentDocument;
@@ -79,8 +106,9 @@ export function WordToPdf() {
     d.title = fileStem(file.name);
     // page size: the document's own (its first section), or A4 / Letter with the text reflowed to fit
     const first = d.querySelector<HTMLElement>('section.docx');
-    const css =
-      size === 'same'
+    const css = d.querySelector('section.zz-old')
+      ? `@page { size: ${size === 'letter' ? 'letter' : 'A4'}; margin: 25mm 22mm; }`
+      : size === 'same'
         ? `@page { size: ${first?.style.width || '210mm'} ${first?.style.minHeight || '297mm'}; margin: 0; }`
         : `@page { size: ${size === 'a4' ? 'A4' : 'letter'}; margin: 0; } section.docx { width: auto !important; min-height: auto !important; }`;
     d.getElementById('zz-page')!.textContent = `${css}\nsection.docx { break-after: page; box-shadow: none !important; margin: 0 !important; } section.docx:last-child { break-after: auto; } html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }`;
@@ -112,7 +140,7 @@ export function WordToPdf() {
             <Upload size={26} aria-hidden="true" />
           </span>
           <span className="text-[17px] font-semibold">{t('Choose a Word file')}</span>
-          <span className="text-[14px] text-secondary">{t('Or drop a .docx here. It stays on your computer.')}</span>
+          <span className="text-[14px] text-secondary">{t('Or drop a .doc or .docx here. It stays on your computer.')}</span>
         </button>
       ) : (
         <div className="card p-4 flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -152,7 +180,7 @@ export function WordToPdf() {
           </Button>
         </div>
       )}
-      <input ref={input} type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.doc" className="sr-only" tabIndex={-1} onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ''; }} />
+      <input ref={input} type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.doc,application/msword" className="sr-only" tabIndex={-1} onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ''; }} />
 
       {error && (
         <p className="flex items-start gap-2 text-[14px] text-error" role="alert">
@@ -188,3 +216,17 @@ export function WordToPdf() {
     </div>
   );
 }
+
+/** How an old .doc looks: a page-like column on screen, plain flow when printed (the browser makes the pages). */
+const OLD_DOC_CSS = `
+body { background: #E9ECE4; }
+section.zz-old { box-sizing: border-box; width: 210mm; min-height: 297mm; margin: 16px auto; padding: 25mm 22mm; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.15);
+  font: 11pt/1.4 Calibri, Carlito, Arial, sans-serif; color: #000; white-space: pre-wrap; word-wrap: break-word; }
+section.zz-old p { margin: 0 0 6pt; }
+section.zz-old h1, section.zz-old h2, section.zz-old h3, section.zz-old h4, section.zz-old h5, section.zz-old h6 { margin: 12pt 0 6pt; font-weight: 700; }
+section.zz-old h1 { font-size: 16pt; } section.zz-old h2 { font-size: 13pt; } section.zz-old h3 { font-size: 12pt; }
+section.zz-old table { border-collapse: collapse; width: 100%; margin: 6pt 0; }
+section.zz-old td { border: 1px solid #999; padding: 3pt 5pt; vertical-align: top; }
+section.zz-old td p { margin: 0; }
+@media print { body { background: none; } section.zz-old { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; } }
+`;

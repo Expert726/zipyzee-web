@@ -4,7 +4,7 @@
 import type { Translate } from '@/i18n';
 import { FEEDBACK_EMAIL } from '@/config';
 
-export const PRIVACY_WEB_EFFECTIVE = '10 November 2026';
+export const PRIVACY_WEB_EFFECTIVE = '10 December 2026';
 
 /** One "What / Why / Kept" row. */
 export type DataRow = { what: string; why: string; kept: string };
@@ -25,7 +25,7 @@ export function privacyWebSections(t: Translate): PolicySection[] {
       bullets: [
         t('Hugging Face (huggingface.co): Background remover, Change background, Sticker maker, Passport photo, Upscale image and Object eraser'),
         t('Google (storage.googleapis.com): face detection for Blur faces and Passport photo'),
-        t('jsDelivr (cdn.jsdelivr.net): language files for text recognition'),
+        t('jsDelivr (cdn.jsdelivr.net): the AI engine those photo tools run on, and language files for text recognition'),
       ],
       after: [
         t('These services see an ordinary download request (your IP address and browser), never your files.'),
@@ -42,14 +42,20 @@ export function privacyWebSections(t: Translate): PolicySection[] {
         { what: t('Recent photos'), why: t('Picking them again quickly in photo tools'), kept: t('1 hour') },
         { what: t('ZeeEditor documents, resumes and ZeeMake documents'), why: t('So your work is there when you come back'), kept: t('Until you delete them (ZeeMake: 24 hours after the last change)') },
         { what: t('ZeeShare history'), why: t('Showing what you shared with your other device'), kept: t('5 minutes after it was shared (Download keeps a copy)') },
+        { what: t('Your ZeeShare pairing'), why: t('Reconnecting to your other device by itself'), kept: t('Until either device taps Disconnect') },
+        { what: t('Your chats with Zee'), why: t('So you can go back to a chat'), kept: t('Until you delete them') },
+        { what: t('Your chat sign-in, and your chat choices (chats you cleared or deleted, messages you deleted for yourself, "Messages delete" for new chats)'), why: t('Keeping you signed in, and showing chats the way you left them'), kept: t('Until you sign out or change them') },
+        { what: t('Saved signatures, calculator history, the birth date in Age calculator, your QR code design'), why: t('So you don\'t have to enter them again'), kept: t('Until you delete them') },
       ],
       after: [t('We don\'t use advertising or tracking cookies, and there is no analytics on this website.')],
     },
     {
       id: 'ai',
-      title: t('3. ZeeMake (AI)'),
+      title: t('3. Ask Zee and ZeeMake (AI)'),
       paragraphs: [
-        t('When you ask Zee to make or change a document, what you typed (and, for a change, the document\'s text) is sent to Google\'s Gemini through Google Firebase to write the answer. We don\'t keep it. Google handles it under its own terms for the Gemini API.'),
+        t('When you ask Zee something, your question and the earlier messages of that chat are sent to Google\'s Gemini through Google Firebase to write the answer. If you attach a PDF, its text is read in your browser and only the passages that answer your question go along. Your chats with Zee are kept only in this browser until you delete them.'),
+        t('When you ask ZeeMake to make or change a document, what you typed (and, for a change, the document\'s text) is sent to Google\'s Gemini through Google Firebase to write it. We don\'t keep it.'),
+        t('Zee and ZeeMake use Gemini\'s free tier, where Google may use what is sent to improve its products, under Google\'s own terms for the Gemini API. So don\'t share passwords, card numbers or other private details with Zee.'),
         t('To stop misuse, these requests are checked by Firebase App Check, which uses Google reCAPTCHA. reCAPTCHA may look at signals from your browser; Google\'s privacy policy applies to it.'),
       ],
     },
@@ -60,14 +66,18 @@ export function privacyWebSections(t: Translate): PolicySection[] {
         t('You only need an account for chat. You sign in with Google, and we never see your password. It is the same account as in the ZipyZee Android app, so your chats are on both. We use Google Firebase to store:'),
       ],
       rows: [
-        { what: t('Your Google name and email'), why: t('Signing in. Your email stays private: other people only see your name and username.'), kept: t('Until 7 days after you delete your account') },
-        { what: t('Name, username and "I am a"'), why: t('So people can find and recognise you'), kept: t('Until 7 days after you delete your account') },
+        { what: t('Your Google name and email'), why: t('Signing in. Your email stays private: other people only see your name and username.'), kept: t('Until our team deletes your account, 7 days or more after you ask') },
+        { what: t('Name, username and "I am a"'), why: t('So people can find and recognise you'), kept: t('Until our team deletes your account, 7 days or more after you ask') },
+        { what: t('When you were last online'), why: t('Showing "Online" to the people you chat with'), kept: t('Until you delete your account') },
+        { what: t('The chats you\'re in, and group names'), why: t('Showing your chat list on the website and in the app'), kept: t('Until you leave them or delete your account') },
         {
           what: t('Messages, links and files you send'),
           why: t('Delivering them to the people you chose'),
-          kept: t('Once everyone has seen them, 1 hour. Not seen, 24 hours (30 days in the ZipyZee Team chat). Sooner when you delete them'),
+          kept: t('As the chat is set: as soon as everyone has seen them, or 5 minutes or 1 hour after; not seen, 24 hours after they were sent (30 days in the ZipyZee Team chat). Sooner when you delete them'),
         },
         { what: t('The people you block'), why: t('Keeping them from messaging you'), kept: t('Until you unblock them or delete your account') },
+        { what: t('Voice messages you record in chat'), why: t('Delivering them to the people in the chat'), kept: t('Once everyone has played them, 1 minute. Not played, 24 hours') },
+        { what: t('Reports you send (a person or a message, with a note)'), why: t('So our team can review them and keep chat safe'), kept: t('Reviewed, then deleted within 90 days') },
       ],
     },
     {
@@ -78,12 +88,16 @@ export function privacyWebSections(t: Translate): PolicySection[] {
         t('To connect the two devices, a pairing room with the 6-digit code, the connection details and the device names (like "Chrome on Android") is kept in Google Firebase for up to 15 minutes. Google\'s STUN servers see both devices\' IP addresses to set up the direct link.'),
         t('While the devices are paired, a small session record (the device names and connection details) stays in Firebase so they can reconnect. It is deleted when either device taps Disconnect, or after 30 days without use.'),
         t('When there\'s no direct link (the other device is closed, or the network doesn\'t allow one), what you send waits in Firebase for the other device: up to 5 minutes, and it is deleted as soon as the other device receives it. Everything shared leaves the chat on both devices 5 minutes after it was sent.'),
+        t('Anything left over after its time (a room or item nobody collected) is removed by Firebase automatically, usually within a day.'),
       ],
     },
     {
       id: 'share',
       title: t('6. Who we share data with'),
-      paragraphs: [t('Only the services above, and only to do what you asked: Google (Firebase for chat, ZeeShare and AI; Gemini; reCAPTCHA; STUN), Hugging Face and jsDelivr for downloads, and the website whose link you give Web page to PDF. We don\'t sell or rent your data, and we don\'t show ads on this website.')],
+      paragraphs: [
+        t('Only the services above, and only to do what you asked: Google (Firebase for chat, ZeeShare and AI; Gemini; reCAPTCHA; STUN), Hugging Face and jsDelivr for downloads, and the website whose link you give Web page to PDF. We don\'t sell or rent your data, and we don\'t show ads on this website.'),
+        t('Like any website, the company that hosts it sees ordinary visit logs (IP address, browser, the page asked for) to deliver pages and keep the site safe.'),
+      ],
     },
     {
       id: 'children',
@@ -95,7 +109,7 @@ export function privacyWebSections(t: Translate): PolicySection[] {
       title: t('8. Your choices'),
       bullets: [
         t('Ask to delete your account any time on the Delete account page. It is hidden at once, and our team deletes it for good after 7 days; signing in again before then keeps it.'),
-        t('Delete any chat message you sent, and clear ZeeShare history, whenever you like.'),
+        t('Delete any chat message you sent, your chats with Zee, and ZeeShare history, whenever you like.'),
         t('Clear this site\'s data in your browser to remove everything kept on your device.'),
         t('Ask us what we hold about you, or to correct or delete it: {email}.', { email: FEEDBACK_EMAIL }),
       ],

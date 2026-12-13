@@ -10,6 +10,7 @@ import { CameraTranslate } from './CameraTranslate';
 import { ZeeShareTool } from './ZeeShareTool';
 import { UrlToPdf } from './UrlToPdf';
 import { WordToPdf } from './WordToPdf';
+import { PptToPdf } from './PptToPdf';
 
 const CUSTOM_TOOLS: Record<string, () => React.ReactElement> = {
   calculator: Calculator,
@@ -20,6 +21,7 @@ const CUSTOM_TOOLS: Record<string, () => React.ReactElement> = {
   'camera-translate': CameraTranslate,
   'url-to-pdf': UrlToPdf,
   'word-to-pdf': WordToPdf,
+  'ppt-to-pdf': PptToPdf,
 };
 
 export function CustomTool({ id }: { id: string }) {

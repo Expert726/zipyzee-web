@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 import { useT } from '@/i18n/client';
-import { kindLabel } from '@/makedocs/kinds';
+import { DOC_KINDS, kindLabel } from '@/makedocs/kinds';
 import { makeDoc, type MakeRequest } from '@/makedocs/ai';
 import { flushZeeDocs, useZeeDocs, zeeDocs } from '@/makedocs/store';
 import type { DocKind } from '@/makedocs/types';
@@ -55,6 +55,20 @@ export function MakeDoc() {
       }
     }
   };
+
+  // a request handed over by Zee's "Make it" card (?request=…&kind=…): made once, then the address is cleaned
+  const handed = params.get('request');
+  const handedKind = params.get('kind');
+  const tookHanded = useRef(false);
+  useEffect(() => {
+    if (!ready || !handed || tookHanded.current || !canMake) return;
+    tookHanded.current = true;
+    router.replace(path, { scroll: false });
+    const kind = DOC_KINDS.includes(handedKind as DocKind) ? (handedKind as DocKind) : undefined;
+    // after this effect: make() sets state
+    setTimeout(() => void make({ request: handed.slice(0, 600), ...(kind ? { kind } : {}) }), 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the request arrives
+  }, [ready, handed]);
 
   if (!ready) return <div className="card min-h-64" aria-busy="true" />;
 

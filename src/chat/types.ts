@@ -1,21 +1,14 @@
-// Copied from the app (src/chat/types.ts); keep the two the same.
+// Copied from the app (src/chat/types.ts); keep the two the same (the web adds pending / failed on Message).
+import type { SeenDelete } from './format';
 // Chat data as the app sees it (Firestore timestamps turned into ms). Firestore layout: firestore.rules at the repo root.
 /** admin: the ZipyZee Team account only, set in the Firebase console (the app never offers or sets it). */
 export type Role = 'student' | 'professional' | 'other' | 'admin';
 
 /** findable: shows up in New chat's @username search (Settings, "Who can message me": Anyone). */
 /** gone: no profile any more (the account was deleted); kept so the app stops looking it up and says so. */
-export type Profile = {
-  uid: string;
-  name: string;
-  username: string;
-  role: Role;
-  lastSeen?: number;
-  findable?: boolean;
-  gone?: boolean;
-  /** Delete account: deleted for good at this time unless the person signs in again first */
-  deleteAt?: number;
-};
+export type Profile = { uid: string; name: string; username: string; role: Role; lastSeen?: number; findable?: boolean; gone?: boolean;
+  /** Delete account is waiting (7 days); signing in again before then calls it off. */
+  deleteAt?: number };
 
 /** chunks: the file is stored in Firestore as this many pieces (chats/{chatId}/files/{msgId}/chunks/{0..}). */
 export type ChatFile = { path: string; name: string; size: number; mimeType: string; pages?: number; chunks?: number };
@@ -74,6 +67,6 @@ export type Chat = {
   unread: Record<string, number>;
   /** When each member last read the chat (ms). */
   readAt: Record<string, number>;
-  /** Emergency voice (1-to-1): who has it on. On for the chat when both have. */
-  emergency?: Record<string, boolean>;
+  /** "Delete after seen" in minutes (5, 60, 0 = off); undefined = 60. Not in the support chat. */
+  seenDelete?: SeenDelete;
 };

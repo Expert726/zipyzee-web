@@ -74,6 +74,9 @@ export function SiteFooter({ lang }: { lang: Language }) {
           <Link href={`/${lang}/privacy`} className="hover:text-primary hover:underline underline-offset-4">
             {t('Privacy policy')}
           </Link>
+          <Link href={`/${lang}/terms`} className="hover:text-primary hover:underline underline-offset-4">
+            {t('Terms of use')}
+          </Link>
           <Link href={`/${lang}/contact`} className="hover:text-primary hover:underline underline-offset-4">
             {t('Contact us')}
           </Link>

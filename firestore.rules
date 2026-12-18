@@ -20,10 +20,12 @@ rules_version = '2';
 //   config/support              { username }: the owner's account, shown to everyone as the pinned "ZipyZee Team" chat;
 //                               set in the Firebase console only. Support chat messages live 30 days, not 24 h
 //   config/app                  { minVersion }: the oldest app version still allowed (console only)
+//   config/zee                  { zee_enabled, models }: the app's Zee kill switch and model links (console only)
 //   toolVotes/{toolId}          { count }: how many people want a coming-soon tool; anyone reads it
 //   toolVotes/{toolId}/voters/{uid}  { at }: one vote per signed-in person; the count moves by one with it
 //   toolRequests/{id}           { name, details, by, uid, createdAt }: "Request a tool" (by = who suggested it); write-only
 //   reports/{id}                { kind, chatId?, msgId?, reported?, text?, by, createdAt }: Report; write-only
+//   zee_reports/{id}            { answer, question, model, createdAt }: the app's Zee "Report answer"; create-only
 // The app keeps chat.last and unread counts up to date itself when it sends or deletes, so chat works on the free
 // Firebase plan. Cloud Functions (Blaze plan) add push, link titles, view-once and file clean-up; they use the
 // Admin SDK and skip these rules.
@@ -79,6 +81,11 @@ service cloud.firestore {
     }
     // { minVersion: "1.1.0" }: older apps show "Update ZipyZee" and can't be used (src/components/ForceUpdate.tsx)
     match /config/app {
+      allow get: if true;
+    }
+    // ZipyZee app's Zee: { zee_enabled: bool, models: { lite|balanced: { url, bytes, sha256 } } }: kill switch and model
+    // links, read by the app (src/ai/remote.ts); set in the console
+    match /config/zee {
       allow get: if true;
     }
 
@@ -504,6 +511,16 @@ service cloud.firestore {
         && (request.resource.data.kind == 'ai'
           ? !('chatId' in request.resource.data)
           : (request.resource.data.chatId is string && me() in chatDoc(request.resource.data.chatId).data.members));
+    }
+
+    // Report answer in the ZipyZee app's Zee (Google Play's AI policy): only that answer, its question and the model
+    // id. No account needed (Zee runs without sign-in); create-only with strict fields and sizes; read in the console.
+    match /zee_reports/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['answer', 'question', 'model', 'createdAt'])
+        && request.resource.data.answer is string && request.resource.data.answer.size() > 0 && request.resource.data.answer.size() <= 4000
+        && request.resource.data.question is string && request.resource.data.question.size() <= 1000
+        && request.resource.data.model is string && request.resource.data.model.size() <= 80
+        && request.resource.data.createdAt == request.time;
     }
 
     match /toolRequests/{id} {

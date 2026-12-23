@@ -2,10 +2,11 @@ import type { Metadata } from 'next';
 import { isLanguage, tr } from '@/i18n';
 import { LegalDoc } from '@/components/LegalDoc';
 import { PRIVACY_WEB_EFFECTIVE, privacyWebIntro, privacyWebSections } from '@/legal/privacyWeb';
+import { alternatesFor } from '@/lib/seo';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
-  return { title: tr(isLanguage(lang) ? lang : 'en', 'Privacy policy') };
+  return { title: tr(isLanguage(lang) ? lang : 'en', 'Privacy policy'), alternates: alternatesFor(lang, '/privacy') };
 }
 
 /** The website's privacy policy (src/legal/privacyWeb.ts), with a contents list. */

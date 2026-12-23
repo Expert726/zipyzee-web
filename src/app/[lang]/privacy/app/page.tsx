@@ -2,10 +2,11 @@ import type { Metadata } from 'next';
 import { isLanguage, tr } from '@/i18n';
 import { LegalDoc } from '@/components/LegalDoc';
 import { PRIVACY_APP_EFFECTIVE, privacyAppIntro, privacyAppSections } from '@/legal/privacyApp';
+import { alternatesFor } from '@/lib/seo';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
-  return { title: tr(isLanguage(lang) ? lang : 'en', 'ZipyZee Android app privacy policy') };
+  return { title: tr(isLanguage(lang) ? lang : 'en', 'ZipyZee Android app privacy policy'), alternates: alternatesFor(lang, '/privacy/app') };
 }
 
 /**

@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import { isLanguage, tr } from '@/i18n';
 import { AllTools } from '@/components/AllTools';
+import { alternatesFor } from '@/lib/seo';
 
 export async function generateMetadata({ params }: PageProps<'/[lang]/tools'>): Promise<Metadata> {
   const { lang } = await params;
-  return { title: tr(isLanguage(lang) ? lang : 'en', 'All tools'), alternates: { languages: { en: '/en/tools', ur: '/ur/tools' } } };
+  return { title: tr(isLanguage(lang) ? lang : 'en', 'All tools'), alternates: alternatesFor(lang, '/tools') };
 }
 
 export default async function AllToolsPage({ params }: PageProps<'/[lang]/tools'>) {

@@ -2,10 +2,11 @@ import type { Metadata } from 'next';
 import { isLanguage, tr } from '@/i18n';
 import { LegalDoc } from '@/components/LegalDoc';
 import { TERMS_WEB_EFFECTIVE, termsWebIntro, termsWebSections } from '@/legal/termsWeb';
+import { alternatesFor } from '@/lib/seo';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
-  return { title: tr(isLanguage(lang) ? lang : 'en', 'Terms of use') };
+  return { title: tr(isLanguage(lang) ? lang : 'en', 'Terms of use'), alternates: alternatesFor(lang, '/terms') };
 }
 
 /** The website's terms of use (src/legal/termsWeb.ts), with a contents list. */

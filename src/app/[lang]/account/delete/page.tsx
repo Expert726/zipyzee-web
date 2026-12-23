@@ -2,10 +2,11 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { isLanguage, tr } from '@/i18n';
 import { DeleteAccount } from '@/components/account/DeleteAccount';
+import { alternatesFor } from '@/lib/seo';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
-  return { title: tr(isLanguage(lang) ? lang : 'en', 'Delete account') };
+  return { title: tr(isLanguage(lang) ? lang : 'en', 'Delete account'), alternates: alternatesFor(lang, '/account/delete') };
 }
 
 /** Delete account (also the page Google Play links to for account deletion). */

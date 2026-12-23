@@ -2,10 +2,11 @@ import type { Metadata } from 'next';
 import { isLanguage, tr } from '@/i18n';
 import { LegalDoc } from '@/components/LegalDoc';
 import { TERMS_APP_EFFECTIVE, termsAppIntro, termsAppSections } from '@/legal/termsApp';
+import { alternatesFor } from '@/lib/seo';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
-  return { title: tr(isLanguage(lang) ? lang : 'en', 'ZipyZee Android app terms of use') };
+  return { title: tr(isLanguage(lang) ? lang : 'en', 'ZipyZee Android app terms of use'), alternates: alternatesFor(lang, '/terms/app') };
 }
 
 /** The Android app's terms of use (src/legal/termsApp.ts, generated from the app's own text). */

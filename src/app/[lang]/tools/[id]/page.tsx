@@ -10,6 +10,7 @@ import { CUSTOM_IDS } from '@/tools/handlers/ids';
 import { getTool, TOOLS } from '@/tools/registry';
 import { CATEGORY_NAMES } from '@/tools/categories';
 import { PLAY_URL } from '@/config';
+import { alternatesFor } from '@/lib/seo';
 
 // One static page per tool and language (good for search: "merge pdf free").
 export const generateStaticParams = () => LANGUAGES.flatMap((lang) => TOOLS.map((x) => ({ lang, id: x.id })));
@@ -21,7 +22,7 @@ export async function generateMetadata({ params }: PageProps<'/[lang]/tools/[id]
   return {
     title: tr(lang, tool.name),
     description: tr(lang, tool.description),
-    alternates: { languages: { en: `/en/tools/${id}`, ur: `/ur/tools/${id}` } },
+    alternates: alternatesFor(lang, `/tools/${id}`),
   };
 }
 

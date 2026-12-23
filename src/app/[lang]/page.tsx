@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { ShieldCheck, Zap, BadgeCheck } from 'lucide-react';
 import { isLanguage, tr } from '@/i18n';
 import { Suspense } from 'react';
@@ -5,6 +6,12 @@ import { HomeTabs, HomeTools } from '@/components/HomeTabs';
 import { QuickActions } from '@/components/QuickActions';
 import { ToolSearchBox } from '@/components/nav/ToolSearch';
 import { TOOL_COUNT } from '@/tools/registry';
+import { alternatesFor } from '@/lib/seo';
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
+  const { lang } = await params;
+  return { alternates: alternatesFor(lang, '') };
+}
 
 export default async function HomePage({ params }: PageProps<'/[lang]'>) {
   const { lang: l } = await params;

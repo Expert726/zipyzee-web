@@ -1,5 +1,12 @@
+import type { Metadata } from 'next';
 import { ResumeHome } from '@/components/resume/ResumeHome';
 import { isLanguage, tr } from '@/i18n';
+import { alternatesFor } from '@/lib/seo';
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
+  const { lang } = await params;
+  return { alternates: alternatesFor(lang, '/resume') };
+}
 
 // Resume builder: 100 templates (the app's 50 + 50 web ones), your resumes kept in this browser.
 export default async function ResumePage({ params }: { params: Promise<{ lang: string }> }) {

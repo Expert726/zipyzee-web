@@ -2,10 +2,11 @@ import { Suspense } from 'react';
 import { Loader2 } from 'lucide-react';
 import { ZeeShare } from '@/components/zeeshare/ZeeShare';
 import { isLanguage, tr } from '@/i18n';
+import { alternatesFor } from '@/lib/seo';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
-  return { title: tr(isLanguage(lang) ? lang : 'en', 'ZeeShare') };
+  return { title: tr(isLanguage(lang) ? lang : 'en', 'ZeeShare'), alternates: alternatesFor(lang, '/zeeshare') };
 }
 
 // ZeeShare: text, photos and files between two devices (browser to browser, phone to computer), paired until Disconnect.

@@ -27,7 +27,6 @@ export async function generateMetadata({ params }: LayoutProps<'/[lang]'>): Prom
     metadataBase: new URL(SITE_URL),
     title: { default: `${SITE_NAME}: ${tr(lang, '{count} free tools for PDFs, photos and scans', { count: TOOL_COUNT })}`, template: `%s | ${SITE_NAME}` },
     description: tr(lang, 'Merge, split and compress PDFs, resize and convert photos. Free, and your files never leave your computer.'),
-    alternates: { languages: { en: '/en', ur: '/ur' } },
   };
 }
 

@@ -1,6 +1,13 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { Loader2 } from 'lucide-react';
 import { ChatsApp } from '@/components/chat/ChatsApp';
+import { alternatesFor } from '@/lib/seo';
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
+  const { lang } = await params;
+  return { alternates: alternatesFor(lang, '/chats') };
+}
 
 // Chats on the web: the same chats as the ZipyZee app (Firestore, Google sign-in). Everything happens in the browser
 // after sign-in; the page shell is static. The open chat is in ?c=, read inside Suspense (Next's instant-shell rule).

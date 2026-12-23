@@ -5,10 +5,11 @@ import { isLanguage, tr } from '@/i18n';
 import { FEEDBACK_EMAIL, PLAY_URL } from '@/config';
 import { ContactForm } from '@/components/contact/ContactForm';
 import { CopyEmail } from '@/components/contact/CopyEmail';
+import { alternatesFor } from '@/lib/seo';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
-  return { title: tr(isLanguage(lang) ? lang : 'en', 'Contact us') };
+  return { title: tr(isLanguage(lang) ? lang : 'en', 'Contact us'), alternates: alternatesFor(lang, '/contact') };
 }
 
 /** Contact us: write to us (the form opens your email app), email, the ZipyZee Team chat, the app, account deletion. */

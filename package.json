@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit",
     "predev": "node scripts/copy-pdfjs.mjs",
     "prebuild": "node scripts/copy-pdfjs.mjs",
-    "thumbs": "tsx scripts/resume-thumbs.ts"
+    "thumbs": "tsx scripts/resume-thumbs.ts",
+    "sync:legal": "node scripts/sync-app-legal.mjs",
+    "deploy": "vercel --prod"
   },
   "dependencies": {
     "@cantoo/pdf-lib": "^2.11.1",

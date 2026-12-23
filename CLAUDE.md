@@ -23,6 +23,7 @@ Files are processed in the browser and never uploaded (same promise as the app's
 | `src/tools/pdfOps.ts`, `ranges.ts`, `organize.ts`, `pdfWatermark.ts`, `image/sizes.ts` | same paths | exact copies (pure) |
 | `src/app/globals.css` tokens | `src/theme/tokens.ts` | light + dark values as CSS variables |
 | `src/tools/options.ts` | `src/tools/options/index.ts` | labels copied exactly, as English keys |
+| `src/legal/privacyApp.ts`, `termsApp.ts` | `src/legal/privacy.ts`, `terms.ts` | generated: `npm run sync:legal` (pages /privacy/app, /terms/app = the links Google Play uses) |
 
 When a copied file changes in the app, copy it again; don't fork it here.
 

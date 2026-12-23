@@ -14,6 +14,6 @@ export default async function PrivacyPage({ params }: { params: Promise<{ lang: 
   const lang = isLanguage(l) ? l : 'en';
   const t = (s: string, v?: Record<string, string | number>) => tr(lang, s, v);
   return (
-    <LegalDoc lang={lang} t={t} title={t('Privacy policy')} dated={t('Effective {date}. For the ZipyZee website; the Android app has its own policy.', { date: PRIVACY_WEB_EFFECTIVE })} intro={privacyWebIntro(t)} sections={privacyWebSections(t)} />
+    <LegalDoc lang={lang} t={t} title={t('Privacy policy')} dated={t('Effective {date}. For the ZipyZee website; the Android app has its own policy.', { date: PRIVACY_WEB_EFFECTIVE })} intro={privacyWebIntro(t)} sections={privacyWebSections(t)} other={{ href: `/${lang}/privacy/app`, label: t('Using the Android app? Read the ZipyZee app\'s privacy policy') }} />
   );
 }

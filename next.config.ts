@@ -21,6 +21,11 @@ const nextConfig: NextConfig = {
       ],
     }));
   },
+  // AirShare is now ZeeShare: old links (and scanned QR codes) still land in the right place; the query (?join=123456)
+  // is passed through and ZeeShare checks the code itself
+  async redirects() {
+    return [{ source: '/:lang/airshare', destination: '/:lang/zeeshare', permanent: true }];
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {

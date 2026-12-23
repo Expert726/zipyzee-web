@@ -13,5 +13,5 @@ export default async function TermsPage({ params }: { params: Promise<{ lang: st
   const { lang: l } = await params;
   const lang = isLanguage(l) ? l : 'en';
   const t = (s: string, v?: Record<string, string | number>) => tr(lang, s, v);
-  return <LegalDoc lang={lang} t={t} title={t('Terms of use')} dated={t('Effective {date}. For the ZipyZee website; the Android app has its own terms.', { date: TERMS_WEB_EFFECTIVE })} intro={termsWebIntro(t)} sections={termsWebSections(t)} />;
+  return <LegalDoc lang={lang} t={t} title={t('Terms of use')} dated={t('Effective {date}. For the ZipyZee website; the Android app has its own terms.', { date: TERMS_WEB_EFFECTIVE })} intro={termsWebIntro(t)} sections={termsWebSections(t)} other={{ href: `/${lang}/terms/app`, label: t('Using the Android app? Read the ZipyZee app\'s terms of use') }} />;
 }

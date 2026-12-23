@@ -11,6 +11,7 @@ import { t } from '@/i18n';
 import { ToolError } from '@/tools/types';
 import { deflate } from '@/tools/pdfShrink';
 import { fileStem } from './format';
+import type { AVIFModule } from '@jsquash/avif/codec/enc/avif_enc.js';
 
 export type OutFormat = 'JPEG' | 'PNG' | 'WEBP' | 'AVIF' | 'GIF' | 'BMP' | 'TIFF' | 'ICO';
 export const OUT_EXT: Record<OutFormat, string> = { JPEG: 'jpg', PNG: 'png', WEBP: 'webp', AVIF: 'avif', GIF: 'gif', BMP: 'bmp', TIFF: 'tiff', ICO: 'ico' };
@@ -99,11 +100,18 @@ const opaque = (d: Uint8ClampedArray) => {
 
 // ---------- AVIF ----------
 
+// The single-threaded encoder, loaded directly. Not '@jsquash/avif/encode': it can pick the multi-threaded build, whose
+// worker imports the file that starts it, and that loop makes Turbopack's build hang forever (Vercel timed out at 45 min).
+let avifModule: Promise<AVIFModule> | undefined;
 async function avif(c: HTMLCanvasElement, quality: number): Promise<Blob> {
   try {
-    const { default: encode } = await import('@jsquash/avif/encode');
-    const buf = await encode(pixels(c), { quality: Math.max(1, Math.min(100, quality)) });
-    return new Blob([buf], { type: OUT_MIME.AVIF });
+    avifModule ??= Promise.all([import('@jsquash/avif/codec/enc/avif_enc.js'), import('@jsquash/avif/utils.js')])
+      .then(([{ default: factory }, { initEmscriptenModule }]) => initEmscriptenModule(factory));
+    const [module, { defaultOptions }] = await Promise.all([avifModule, import('@jsquash/avif/meta.js')]);
+    const { data, width, height } = pixels(c);
+    const out = module.encode(new Uint8Array(data.buffer), width, height, { ...defaultOptions, quality: Math.max(1, Math.min(100, quality)) });
+    if (!out) throw new Error('AVIF encoding failed');
+    return new Blob([out.slice()], { type: OUT_MIME.AVIF });
   } catch (e) {
     console.error(e);
     throw new ToolError(t('This browser can\'t save {format}. Try Chrome, Edge or Firefox, or pick another format.', { format: 'AVIF' }));

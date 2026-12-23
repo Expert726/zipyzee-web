@@ -2,13 +2,23 @@ import Link from 'next/link';
 import type { Language } from '@/i18n';
 import type { PolicySection } from '@/legal/privacyWeb';
 
-/** A legal page (privacy policy, terms of use): title, date line, intro, contents, sections, links. */
-export function LegalDoc({ lang, t, title, dated, intro, sections }: { lang: Language; t: (s: string, v?: Record<string, string | number>) => string; title: string; dated: string; intro: string; sections: PolicySection[] }) {
+/**
+ * A legal page (privacy policy, terms of use): title, date line, intro, contents, sections, links. `other` links to
+ * the matching page for the other product (the website's policy <-> the Android app's).
+ */
+export function LegalDoc({ lang, t, title, dated, intro, sections, other }: { lang: Language; t: (s: string, v?: Record<string, string | number>) => string; title: string; dated: string; intro: string; sections: PolicySection[]; other?: { href: string; label: string } }) {
   return (
     <article className="max-w-3xl mx-auto py-10 flex flex-col gap-8">
       <header className="flex flex-col gap-3">
         <h1 className="text-[32px] sm:text-[40px] font-semibold tracking-tight">{title}</h1>
         <p className="text-[13px] text-secondary">{dated}</p>
+        {other && (
+          <p className="text-[14px]">
+            <Link href={other.href} className="text-primary font-semibold hover:underline underline-offset-4">
+              {other.label}
+            </Link>
+          </p>
+        )}
         <p className="text-[16px] leading-relaxed">{intro}</p>
       </header>
 

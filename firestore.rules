@@ -8,7 +8,7 @@ rules_version = '2';
 //   users/{uid}                 public profile: name, username, role, findable (in search), lastSeen (no email)
 //   users/{uid}/private/tokens  push tokens, owner only
 //   users/{uid}/private/account email, sign-in method, created time: the full account record, owner only
-//   users/{uid}/private/resumeDetails  resume details the person chose to save (no photo), owner only
+//   users/{uid}/private/resumeDetails  left by an older app version (resume details are on the phone now): owner reads / deletes it
 //   users/{uid}/private/blocks  the people this person blocked ({ uids }), owner only; one-to-one messages from them are refused
 //   users/{uid}/zee/{convId}/messages/*  Zee (AI assistant) conversations, owner only, deleted 24 h after they start
 //   usernames/{username}        { uid }: makes usernames unique; readable without an account (Sign up's "Available")
@@ -38,7 +38,10 @@ service cloud.firestore {
     function isAdmin() {
       return signedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'admin';
     }
-    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    // Google accounts come verified; email + password accounts sign up without a verification step (on request).
+    function verified() {
+      return signedIn() && (request.auth.token.email_verified == true || request.auth.token.firebase.sign_in_provider == 'password');
+    }
     function validUsername(u) { return u is string && u.matches('^[a-z0-9_][a-z0-9._]{1,18}[a-z0-9_]$'); }
     function validName(n) { return n is string && n.size() > 0 && n.size() <= 60; }
     // what the app lets people choose; 'admin' (the ZipyZee Team account) is set in the console only
@@ -120,7 +123,7 @@ service cloud.firestore {
         allow read, delete: if signedIn() && (me() == uid || isAdmin());
         allow update: if signedIn() && me() == uid && deletionMark();
         allow write: if signedIn() && me() == uid && (docId != 'account' || validAccount(request.resource.data))
-          && (docId != 'resumeDetails' || validResumeDetails(request.resource.data))
+          && docId != 'resumeDetails'
           && (docId != 'blocks' || (request.resource.data.keys().hasOnly(['uids']) && request.resource.data.uids is list && request.resource.data.uids.size() <= 1000));
       }
 
@@ -154,10 +157,7 @@ service cloud.firestore {
         }
       }
 
-      // Saved resume details (Resume, "Save your details for next time"): the words of every section, no photo.
-      function validResumeDetails(d) {
-        return d.keys().hasOnly(['content', 'updatedAt']) && d.content is map && d.updatedAt == request.time;
-      }
+      // resumeDetails: resume details are kept on the phone only now; an older copy can be read and deleted, never written
 
       // The email is the one on the sign-in account, so nobody can claim someone else's address.
       function validAccount(d) {

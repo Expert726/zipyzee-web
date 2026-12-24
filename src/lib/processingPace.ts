@@ -1,5 +1,5 @@
 // The processing screen's pace (MIN_PROCESSING_MS in config.ts): the progress shown is the real progress, but never
-// ahead of an even sweep across the minimum time, so a 1-second job still fills the ring over ~10 seconds. Pure, tested.
+// ahead of an even sweep across the minimum time. Pure, tested.
 
 /** Progress to show: the real one, held back to the share of the minimum time that has passed. */
 export function shownProgress(real: number, elapsedMs: number, minMs: number): number {

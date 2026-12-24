@@ -10,7 +10,7 @@ import { useT } from '@/i18n/client';
 import { detectFaces } from '@/lib/faces';
 import { decodeImage } from '@/lib/image';
 import { renderPlan } from '@/lib/passportImage';
-import { subjectMask } from '@/lib/segment';
+import { cancelSubject, stageLabel, SubjectCancelled, subjectMask } from '@/lib/segment';
 import { capLongest } from '@/tools/image/sizes';
 import {
   adjusted, centerCrop, cropNote, customSpec, DOC_SPECS, docSpec, faceCrop, headGuide, NO_ADJUST, PAPERS, paperOf, PHOTO_BG_HEX, sheetPlan,
@@ -102,6 +102,10 @@ export function PassportEditor({ tool, files, onStart, onReplace }: CustomSetupP
     };
   }, [file, t]);
 
+  // one run of the model per photo; leaving the editor ends it
+  const job = useRef<{ photo: HTMLCanvasElement; mask: Promise<Uint8ClampedArray> } | null>(null);
+  useEffect(() => () => cancelSubject(), []);
+
   // the person cut out, once, when "Remove background" is on
   useEffect(() => {
     if (!photo || !removeBg || mask !== undefined) return;
@@ -109,10 +113,12 @@ export function PassportEditor({ tool, files, onStart, onReplace }: CustomSetupP
     (async () => {
       setMaskStatus(t('Removing the background…'));
       try {
-        const m = await subjectMask(photo, (pct) => alive && setMaskStatus(`${t('Getting the background tool ready (one time only)…')} ${pct}%`));
+        if (job.current?.photo !== photo) job.current = { photo, mask: subjectMask(photo, (s) => setMaskStatus(stageLabel(t, s))) };
+        const m = await job.current.mask;
         if (alive) setMask(m);
-      } catch {
-        if (alive) setMask(null);
+      } catch (e) {
+        job.current = null;
+        if (alive && !(e instanceof SubjectCancelled)) setMask(null);
       }
       if (alive) setMaskStatus(null);
     })();
@@ -273,6 +279,18 @@ export function PassportEditor({ tool, files, onStart, onReplace }: CustomSetupP
         )}
         <p className="text-[12px] text-secondary -mt-3">{t('Rules change: check your country\'s current photo rules before printing.')}</p>
 
+        {maskStatus && removeBg && (
+          <Button
+            variant="secondary"
+            onClick={() => {
+              cancelSubject();
+              setRemoveBg(false);
+              setMaskStatus(null);
+            }}
+          >
+            {t('Cancel')}
+          </Button>
+        )}
         <Switch label={t('Remove background')} sub={mask === null && removeBg ? t('Couldn\'t separate you from the background, so the photo keeps its own.') : t('Done in your browser')} value={removeBg} onChange={setRemoveBg} />
         {removeBg && (
           <fieldset>

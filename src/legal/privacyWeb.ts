@@ -4,7 +4,7 @@
 import type { Translate } from '@/i18n';
 import { FEEDBACK_EMAIL } from '@/config';
 
-export const PRIVACY_WEB_EFFECTIVE = '10 December 2026';
+export const PRIVACY_WEB_EFFECTIVE = '24 December 2026';
 
 /** One "What / Why / Kept" row. */
 export type DataRow = { what: string; why: string; kept: string };
@@ -20,12 +20,12 @@ export function privacyWebSections(t: Translate): PolicySection[] {
       title: t('1. Tools work in your browser'),
       paragraphs: [
         t('Every tool on this website runs inside your browser: merging, splitting and compressing PDFs, photo tools, scanning, text recognition, QR codes, the text editor, the resume builder and the rest. Your files are not uploaded to us or anyone else. What you make stays on your computer or phone until you download it.'),
-        t('Some tools need an engine or model the first time you use them (or when the home page gets them ready for you). Your browser downloads it once, like any other file, from:'),
+        t('Some tools need an engine or model the first time you use them. Your browser downloads it only then, once, like any other file (the photo AI engine comes from this website itself), from:'),
       ],
       bullets: [
         t('Hugging Face (huggingface.co): Background remover, Change background, Sticker maker, Passport photo, Upscale image and Object eraser'),
         t('Google (storage.googleapis.com): face detection for Blur faces and Passport photo'),
-        t('jsDelivr (cdn.jsdelivr.net): the AI engine those photo tools run on, and language files for text recognition'),
+        t('jsDelivr (cdn.jsdelivr.net): language files for text recognition'),
       ],
       after: [
         t('These services see an ordinary download request (your IP address and browser), never your files.'),
@@ -39,7 +39,6 @@ export function privacyWebSections(t: Translate): PolicySection[] {
       paragraphs: [t('This is stored only on your device, in your browser\'s storage. We never receive it. Clearing this site\'s data in your browser removes all of it.')],
       rows: [
         { what: t('Your language and light / dark theme'), why: t('Showing the site the way you chose'), kept: t('Until you change it (the language is a cookie for 1 year)') },
-        { what: t('Recent photos'), why: t('Picking them again quickly in photo tools'), kept: t('1 hour') },
         { what: t('ZeeEditor documents, resumes and ZeeMake documents'), why: t('So your work is there when you come back'), kept: t('Until you delete them (ZeeMake: 24 hours after the last change)') },
         { what: t('ZeeShare history'), why: t('Showing what you shared with your other device'), kept: t('5 minutes after it was shared (Download keeps a copy)') },
         { what: t('Your ZeeShare pairing'), why: t('Reconnecting to your other device by itself'), kept: t('Until either device taps Disconnect') },
@@ -63,10 +62,10 @@ export function privacyWebSections(t: Translate): PolicySection[] {
       id: 'chat',
       title: t('4. Accounts and chat (optional)'),
       paragraphs: [
-        t('You only need an account for chat. You sign in with Google, and we never see your password. It is the same account as in the ZipyZee Android app, so your chats are on both. We use Google Firebase to store:'),
+        t('You only need an account for chat. You sign in with Google, or with an email and password. Your password is kept by Google Firebase Authentication (stored scrambled, never in plain text) and we never see it. It is the same account as in the ZipyZee Android app, so your chats are on both. We use Google Firebase to store:'),
       ],
       rows: [
-        { what: t('Your Google name and email'), why: t('Signing in. Your email stays private: other people only see your name and username.'), kept: t('Until our team deletes your account, 7 days or more after you ask') },
+        { what: t('Your name and email (from Google, or the ones you type when you sign up with email)'), why: t('Signing in. Your email stays private: other people only see your name and username.'), kept: t('Until our team deletes your account, 7 days or more after you ask') },
         { what: t('Name, username and "I am a"'), why: t('So people can find and recognise you'), kept: t('Until our team deletes your account, 7 days or more after you ask') },
         { what: t('When you were last online'), why: t('Showing "Online" to the people you chat with'), kept: t('Until you delete your account') },
         { what: t('The chats you\'re in, and group names'), why: t('Showing your chat list on the website and in the app'), kept: t('Until you leave them or delete your account') },
@@ -102,7 +101,7 @@ export function privacyWebSections(t: Translate): PolicySection[] {
     {
       id: 'children',
       title: t('7. Children'),
-      paragraphs: [t('ZipyZee is not meant for children under 13, and chat needs a Google account. If you think a child has given us personal data, write to us and we\'ll delete it.')],
+      paragraphs: [t('ZipyZee is not meant for children under 13, and chat needs an account. If you think a child has given us personal data, write to us and we\'ll delete it.')],
     },
     {
       id: 'rights',

@@ -4,14 +4,16 @@
 // original, a custom colour or your own photo (the app's swatches, src/tools/image/background.ts). "Fix edges" paints
 // the mask: Erase takes more away, Restore brings the photo back; undo / redo / reset. Save makes the final image here
 // (PNG when transparent, else JPG) and the handler just returns it.
-// Under the photo, a strip like remove.bg's: "+" adds photos, click one to work on it, × removes it; the last 5 stay
-// in this browser for an hour (src/lib/recentPhotos.ts). Each photo's cut-out and edge fixes are kept while here.
+// Many photos at once: each is cut out in turn (the one on screen first). Under the photo, a strip like remove.bg's:
+// "+" adds photos, click one to work on it, × removes it, "Remove all" clears them. The chosen background applies to
+// all of them, edge fixes to their own photo. "Download all" gives one ZIP. Nothing is stored: the photos and masks
+// are only in memory and go when the page does.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Brush, Eraser, ImagePlus, Loader2, Palette, Redo2, RotateCcw, Undo2 } from 'lucide-react';
+import { Brush, Eraser, ImagePlus, Loader2, Palette, Redo2, RotateCcw, Trash2, Undo2 } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { decodeImage } from '@/lib/image';
-import { addRecent, photoKey, removeRecent, type RecentPhoto } from '@/lib/recentPhotos';
-import { subjectMask } from '@/lib/segment';
+import { zipFiles } from '@/lib/zip';
+import { cancelSubject, stageLabel, SubjectCancelled, subjectMask } from '@/lib/segment';
 import { capLongest } from '@/tools/image/sizes';
 import { BG_SWATCHES, bgBlurSigma, bgFileName, type BgKind, type BrushMode } from '@/tools/image/background';
 import { ToolError } from '@/tools/types';
@@ -84,40 +86,61 @@ function compose(photo: HTMLCanvasElement, mask: HTMLCanvasElement, kind: BgKind
 /** Quick picks under "Custom color" (the board's swatches cover white, light blue and sand). */
 const QUICK_COLORS = ['#FDE68A', '#FCA5A5', '#F9A8D4', '#C4B5FD', '#93C5FD', '#86EFAC', '#111827', '#6B7280'];
 
-/** Background remover and Change background share their recent photos. */
-const GROUP = 'bg';
-type Done = { photo: HTMLCanvasElement; alpha: Uint8ClampedArray | null; strokes: Stroke[] };
+/** What has been worked out for a photo. */
+type Result = { alpha?: Uint8ClampedArray; failed?: string; strokes: Stroke[] };
+const NO_STROKES: Stroke[] = [];
+const photoKey = (f: File) => `${f.name}|${f.size}|${f.lastModified}`;
+
+/** The photo as a canvas, at most WORK_SIDE. */
+async function openPhoto(file: File): Promise<HTMLCanvasElement> {
+  const bmp = await decodeImage(file);
+  const size = capLongest({ w: bmp.width, h: bmp.height }, WORK_SIDE);
+  const c = document.createElement('canvas');
+  c.width = size.w;
+  c.height = size.h;
+  c.getContext('2d')!.drawImage(bmp, 0, 0, size.w, size.h);
+  bmp.close();
+  return c;
+}
+
+const toBlob = (c: HTMLCanvasElement, png: boolean) => new Promise<Blob | null>((r) => c.toBlob(r, png ? 'image/png' : 'image/jpeg', 0.92));
+
+function download(blob: Blob, name: string) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
 
 export function BgEditor({ tool, files, onStart, onFiles }: CustomSetupProps) {
   const t = useT();
   const change = tool.id === 'change-bg';
-  // the strip: this visit's photos plus the ones kept from the last hour
-  const [photos, setPhotos] = useState<RecentPhoto[]>(() => files.map((file, i) => ({ id: `new-${i}`, file })));
-  const [activeId, setActiveId] = useState('new-0');
-  const file = (photos.find((p) => p.id === activeId) ?? photos[0])?.file ?? files[0];
-  const done = useRef(new Map<string, Done>());
+  const photos = useMemo(() => files.map((file) => ({ id: photoKey(file), file })), [files]);
+  const [picked, setActiveId] = useState<string | null>(null);
+  const active = photos.find((p) => p.id === picked) ?? photos[0];
+  const file = active.file;
+  const key = active.id;
   const addInput = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    let alive = true;
-    void addRecent(GROUP, files).then((list) => {
-      if (!alive || !list.length) return;
-      setPhotos(list);
-      setActiveId(list.find((p) => photoKey(p.file) === photoKey(files[0]))?.id ?? list[0].id);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [files]);
-  const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null);
-  const [alpha, setAlpha] = useState<Uint8ClampedArray | null>(null);
-  const [status, setStatus] = useState<string | null>(t('Finding the subject…'));
+  const [results, setResults] = useState(() => new Map<string, Result>());
+  const update = (id: string, change: (r: Result) => Result) => setResults((m) => new Map(m).set(id, change(m.get(id) ?? { strokes: NO_STROKES })));
+  const result = results.get(key);
+  const alpha = result?.alpha ?? null;
+  const strokes = result?.strokes ?? NO_STROKES;
+  const setStrokes = (next: (s: Stroke[]) => Stroke[]) => update(key, (r) => ({ ...r, strokes: next(r.strokes) }));
+  const [opened, setOpened] = useState<{ key: string; canvas: HTMLCanvasElement } | null>(null);
+  const photo = opened?.key === key ? opened.canvas : null;
+  const [stage, setStage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Cancel stops the whole queue until "Try again"
+  const [paused, setPaused] = useState(false);
+  const running = useRef(false);
+  useEffect(() => () => cancelSubject(), []);
   const [kind, setKind] = useState<BgKind>(change ? 'white' : 'transparent');
   const [color, setColor] = useState('#FDE68A');
   const [bgPhoto, setBgPhoto] = useState<ImageBitmap | null>(null);
   const [mode, setMode] = useState<BrushMode | null>(null);
   const [brush, setBrush] = useState(4); // % of the photo's width
-  const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [undone, setUndone] = useState<Stroke[]>([]);
   const [showBefore, setShowBefore] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -133,76 +156,71 @@ export function BgEditor({ tool, files, onStart, onFiles }: CustomSetupProps) {
     setHex(color.toUpperCase());
   }
 
-  // the photo, then its subject (or what this visit already found for it)
-  const key = photoKey(file);
+  // the photo on screen
   useEffect(() => {
     let alive = true;
-    (async () => {
-      const have = done.current.get(key);
-      setError(null);
-      setUndone([]);
-      setMode(null);
-      if (have) {
-        setPhoto(have.photo);
-        setAlpha(have.alpha);
-        setStrokes(have.strokes);
-        setStatus(have.alpha ? null : t('Finding the subject…'));
-        if (have.alpha) return;
-      } else {
-        setPhoto(null);
-        setAlpha(null);
-        setStrokes([]);
-        setStatus(t('Finding the subject…'));
-      }
-      try {
-        const bmp = await decodeImage(file);
-        const size = capLongest({ w: bmp.width, h: bmp.height }, WORK_SIDE);
-        const c = document.createElement('canvas');
-        c.width = size.w;
-        c.height = size.h;
-        c.getContext('2d')!.drawImage(bmp, 0, 0, size.w, size.h);
-        bmp.close();
-        if (!alive) return;
-        setPhoto(c);
-        done.current.set(key, { photo: c, alpha: null, strokes: [] });
-        const mask = await subjectMask(c, (pct) => alive && setStatus(`${t('Getting the background tool ready (one time only)…')} ${pct}%`));
-        done.current.set(key, { photo: c, alpha: mask, strokes: [] });
-        if (!alive) return;
-        setStatus(null);
-        setAlpha(mask);
-      } catch (e) {
-        if (alive) setError(e instanceof ToolError ? e.message : t('This photo could not be read. Try another one.'));
-      }
-    })();
+    openPhoto(file).then(
+      (canvas) => alive && setOpened({ key, canvas }),
+      () => alive && update(key, (r) => ({ ...r, failed: t('This photo could not be read. Try another one.') })),
+    );
     return () => {
       alive = false;
     };
   }, [file, key, t]);
-  // edge fixes stay with their photo
-  useEffect(() => {
-    const have = done.current.get(key);
-    if (have && have.alpha) have.strokes = strokes;
-  }, [key, strokes]);
 
-  const addPhotos = async (list: FileList | null) => {
-    const picked = [...(list ?? [])].filter((f) => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name));
-    if (!picked.length) return;
-    const next = await addRecent(GROUP, picked);
-    setPhotos(next);
-    setActiveId(next.find((p) => photoKey(p.file) === photoKey(picked[0]))?.id ?? next[0]?.id);
+  // the next photo to cut out, the one on screen first; one at a time
+  const waiting = (id: string) => !results.get(id)?.alpha && !results.get(id)?.failed;
+  const next = paused ? undefined : waiting(key) ? active : photos.find((p) => waiting(p.id));
+  useEffect(() => {
+    if (!next || running.current) return;
+    running.current = true;
+    (async () => {
+      let outcome: Partial<Result> | null = null;
+      try {
+        const c = await openPhoto(next.file);
+        outcome = { alpha: await subjectMask(c, (s) => setStage(stageLabel(t, s))) };
+        c.width = c.height = 0;
+      } catch (e) {
+        if (e instanceof SubjectCancelled) setPaused(true);
+        else outcome = { failed: e instanceof ToolError ? e.message : t('This photo could not be read. Try another one.') };
+      }
+      running.current = false;
+      setStage(null);
+      // always a new map, so the next photo starts
+      setResults((m) => (outcome ? new Map(m).set(next.id, { strokes: NO_STROKES, ...m.get(next.id), ...outcome }) : new Map(m)));
+    })();
+  }, [next, results, t]);
+
+  const ready = !!alpha && !!photo;
+  const finished = photos.filter((p) => results.get(p.id)?.alpha);
+  const pending = photos.filter((p) => waiting(p.id));
+  const status = !paused && waiting(key) ? stage ?? t('Finding the subject…') : null;
+  const many = photos.length > 1;
+
+  const pick = (id: string) => {
+    setActiveId(id);
+    setUndone([]);
+    setMode(null);
+    setError(null);
   };
-  const removePhoto = async (id: string) => {
-    const gone = photos.find((p) => p.id === id);
-    if (gone) done.current.delete(photoKey(gone.file));
-    await removeRecent(id);
-    const next = photos.filter((p) => p.id !== id);
-    setPhotos(next);
-    if (!next.length) return onFiles?.([]);
-    if (id === activeId) setActiveId(next[0].id);
+  const addPhotos = (list: FileList | null) => {
+    const added = [...(list ?? [])].filter((f) => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name));
+    if (!added.length) return;
+    onFiles?.([...new Map([...files, ...added].map((f) => [photoKey(f), f])).values()]);
+    pick(photoKey(added[0]));
+  };
+  const removePhoto = (id: string) => {
+    setResults((m) => {
+      const next = new Map(m);
+      next.delete(id);
+      return next;
+    });
+    onFiles?.(photos.filter((p) => p.id !== id).map((p) => p.file));
+    if (id === key) pick(photos.find((p) => p.id !== id)?.id ?? '');
   };
   const strip = (
     <>
-      <PhotoStrip photos={photos} active={photos.find((p) => p.file === file)?.id} onPick={setActiveId} onRemove={(id) => void removePhoto(id)} onAdd={() => addInput.current?.click()} />
+      <PhotoStrip photos={photos} active={key} busy={paused ? undefined : new Set(pending.map((p) => p.id))} onPick={pick} onRemove={removePhoto} onAdd={() => addInput.current?.click()} />
       <input
         ref={addInput}
         type="file"
@@ -211,7 +229,7 @@ export function BgEditor({ tool, files, onStart, onFiles }: CustomSetupProps) {
         className="sr-only"
         tabIndex={-1}
         onChange={(e) => {
-          void addPhotos(e.target.files);
+          addPhotos(e.target.files);
           e.target.value = '';
         }}
       />
@@ -254,28 +272,44 @@ export function BgEditor({ tool, files, onStart, onFiles }: CustomSetupProps) {
     g.restore();
   };
 
-  const save = async () => {
-    if (!photo || !mask) return;
-    setSaving(true);
-    const out = compose(photo, mask, kind, color, bgPhoto);
-    const png = kind === 'transparent';
-    const blob = await new Promise<Blob | null>((r) => out.toBlob(r, png ? 'image/png' : 'image/jpeg', 0.92));
-    setSaving(false);
-    if (blob) onStart({ blob, name: bgFileName(file.name, kind), remove: !change });
+  const render = async (source: HTMLCanvasElement, r: Result) => {
+    const m = maskCanvas(r.alpha!, source.width, source.height, r.strokes);
+    const out = compose(source, m, kind, color, bgPhoto);
+    const blob = await toBlob(out, kind === 'transparent');
+    m.width = m.height = out.width = out.height = 0;
+    return blob;
   };
 
-  if (error) {
-    return (
-      <div className="card p-8 text-center flex flex-col items-center gap-5">
-        <p className="text-[17px] font-semibold" role="alert">
-          {error}
-        </p>
-        {strip}
-      </div>
-    );
-  }
+  // one photo: on to the result screen; one of many: downloaded here, so the others stay
+  const save = async () => {
+    if (!photo || !result?.alpha) return;
+    setSaving(true);
+    const blob = await render(photo, result);
+    setSaving(false);
+    if (!blob) return;
+    if (many) download(blob, bgFileName(file.name, kind));
+    else onStart({ blob, name: bgFileName(file.name, kind), remove: !change });
+  };
 
-  const ready = !!mask;
+  const downloadAll = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      const out: { name: string; blob: Blob }[] = [];
+      for (const p of finished) {
+        const c = await openPhoto(p.file);
+        const blob = await render(c, results.get(p.id)!);
+        c.width = c.height = 0;
+        if (blob) out.push({ name: bgFileName(p.file.name, kind), blob });
+      }
+      download(await zipFiles(out), change ? 'new-backgrounds.zip' : 'no-background.zip');
+    } catch (e) {
+      console.error(e);
+      setError(t('Something went wrong. Try again.'));
+    }
+    setSaving(false);
+  };
+
   const swatches = BG_SWATCHES;
 
   return (
@@ -308,17 +342,43 @@ export function BgEditor({ tool, files, onStart, onFiles }: CustomSetupProps) {
             onPointerCancel={() => (drawing.current = null)}
           />
           {status && photo && <FindingSparkles label={status} />}
-          {status && !photo && (
+          {!photo && (
             <div className="min-h-64 w-full grid place-items-center" role="status">
               <Loader2 size={28} className="animate-spin text-primary" aria-hidden="true" />
-              <span className="sr-only">{status}</span>
+              <span className="sr-only">{status ?? t('Opening the photo…')}</span>
             </div>
           )}
         </div>
+        {result?.failed && (
+          <p className="text-[14px] text-error text-center" role="alert">
+            {result.failed}
+          </p>
+        )}
+        {!paused && pending.length > 0 && (
+          <Button variant="secondary" onClick={cancelSubject}>
+            {t('Cancel')}
+          </Button>
+        )}
+        {paused && pending.length > 0 && (
+          <div className="flex items-center gap-3 flex-wrap justify-center" role="status">
+            <p className="text-[14px] text-secondary">{t('Cancelled')}</p>
+            <Button onClick={() => setPaused(false)}>{t('Try again')}</Button>
+          </div>
+        )}
         <Choice value={showBefore ? 'before' : 'after'} options={[['after', t('After')], ['before', t('Before')]]} onChange={(v) => setShowBefore(v === 'before')} />
         <div className="w-full border-t border-line pt-4 mt-1 flex flex-col items-center gap-2">
           {strip}
-          <p className="text-[12px] text-secondary">{t('Your last {count} photos stay in this browser for an hour.', { count: 5 })}</p>
+          {many && (
+            <div className="flex items-center gap-3 flex-wrap justify-center">
+              <p className="text-[13px] text-secondary" role="status">
+                {t('{done} of {total} photos ready', { done: finished.length, total: photos.length })}
+              </p>
+              <button type="button" onClick={() => { cancelSubject(); onFiles?.([]); }} className="min-h-10 px-3 rounded-full inline-flex items-center gap-1.5 text-[13px] font-medium text-error hover:bg-fill">
+                <Trash2 size={16} aria-hidden="true" />
+                {t('Remove all')}
+              </button>
+            </div>
+          )}
         </div>
       </section>
 
@@ -478,7 +538,7 @@ export function BgEditor({ tool, files, onStart, onFiles }: CustomSetupProps) {
             <button type="button" disabled={!undone.length} onClick={() => { setStrokes((s) => [...s, undone[0]]); setUndone((u) => u.slice(1)); }} aria-label={t('Redo')} title={t('Redo')} className="size-10 rounded-full grid place-items-center hover:bg-fill disabled:opacity-30">
               <Redo2 size={18} aria-hidden="true" />
             </button>
-            <button type="button" disabled={!strokes.length} onClick={() => { setStrokes([]); setUndone([]); }} className="ms-auto min-h-10 px-3 rounded-full inline-flex items-center gap-1.5 text-[13px] font-medium hover:bg-fill disabled:opacity-30">
+            <button type="button" disabled={!strokes.length} onClick={() => { setStrokes(() => []); setUndone([]); }} className="ms-auto min-h-10 px-3 rounded-full inline-flex items-center gap-1.5 text-[13px] font-medium hover:bg-fill disabled:opacity-30">
               <RotateCcw size={16} aria-hidden="true" />
               {t('Reset edges')}
             </button>
@@ -486,9 +546,26 @@ export function BgEditor({ tool, files, onStart, onFiles }: CustomSetupProps) {
         </fieldset>
 
         <p className="text-[12px] text-secondary">{t('Removed in your browser. Saves as {value}.', { value: kind === 'transparent' ? 'PNG' : 'JPG' })}</p>
-        <Button arrow disabled={!ready || saving} onClick={() => void save()} className="w-full">
-          {t(tool.verb)}
-        </Button>
+        {error && (
+          <p className="text-[13px] text-error" role="alert">
+            {error}
+          </p>
+        )}
+        {many ? (
+          <div className="flex flex-col gap-2">
+            <p className="text-[12px] text-secondary">{t('The background applies to every photo.')}</p>
+            <Button disabled={saving || pending.length > 0 && !paused || !finished.length} aria-busy={saving} onClick={() => void downloadAll()} className="w-full">
+              {t('Download all as ZIP ({count})', { count: finished.length })}
+            </Button>
+            <Button variant="secondary" disabled={!ready || saving} onClick={() => void save()} className="w-full">
+              {t('Download this photo')}
+            </Button>
+          </div>
+        ) : (
+          <Button arrow disabled={!ready || saving} onClick={() => void save()} className="w-full">
+            {t(tool.verb)}
+          </Button>
+        )}
       </aside>
     </div>
   );

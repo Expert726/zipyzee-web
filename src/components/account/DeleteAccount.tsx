@@ -12,6 +12,7 @@ import type { Profile } from '@/chat/types';
 import { zeeReady } from '@/lib/firebase';
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { EmailSignIn, OrLine } from '../chat/EmailAuth';
 
 export function DeleteAccount() {
   const t = useT();
@@ -20,6 +21,7 @@ export function DeleteAccount() {
   const [user, setUser] = useState<AuthUser | null | undefined>(() => (zeeReady() ? undefined : null));
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [understood, setUnderstood] = useState(false);
+  const [email, setEmail] = useState('');
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [scheduled, setScheduled] = useState<number | null>(null);
@@ -56,7 +58,7 @@ export function DeleteAccount() {
     setBusy(false);
   };
 
-  const mail = `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent('Delete my ZipyZee account')}&body=${encodeURIComponent('Please delete my ZipyZee account and its data.\n\nGoogle email on the account: \nUsername (if you remember it): @')}`;
+  const mail = `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent('Delete my ZipyZee account')}&body=${encodeURIComponent('Please delete my ZipyZee account and its data.\n\nEmail on the account: \nUsername (if you remember it): @')}`;
   const pending = profile?.deleteAt && !kept ? profile.deleteAt : null;
 
   return (
@@ -66,8 +68,8 @@ export function DeleteAccount() {
         <ul className="list-disc ps-6 flex flex-col gap-1.5 text-[15px] leading-relaxed">
           <li>{t('Your request goes to the ZipyZee team. Your account is hidden at once (people can\'t find you in search), and the team deletes it after 7 days.')}</li>
           <li>{t('Changed your mind? Sign in to ZipyZee again within the 7 days and your account stays, just as it was.')}</li>
-          <li>{t('After 7 days, your profile (name, username, "I am a"), your saved resume details, blocked people and notification settings are deleted for good, and your username becomes free for others.')}</li>
-          <li>{t('Messages you already sent delete with their own timers (1 hour after they\'re seen, or 24 hours). It is one account for the website and the Android app.')}</li>
+          <li>{t('After 7 days, your profile (name, username, "I am a"), blocked people and notification settings are deleted for good, and your username becomes free for others.')}</li>
+          <li>{t('Messages and files you already sent delete with their own timers. Once everyone has seen them: when the chat is closed, 5 minutes or 1 hour, as the chat is set. Not seen, 24 hours (30 days in the ZipyZee Team chat). Voice messages: 1 minute once everyone has played them, 24 hours if not played. It is one account for the website and the Android app.')}</li>
         </ul>
         <p className="text-[14px] text-secondary">{t('Files you made with the tools are never on our servers: they stay on your devices until you delete them.')}</p>
       </section>
@@ -84,7 +86,7 @@ export function DeleteAccount() {
         ) : !user ? (
           <div className="flex flex-col gap-3">
             <h2 className="text-[18px] font-semibold">{t('Sign in to delete your account')}</h2>
-            <p className="text-[14px] text-secondary">{t('Sign in with the Google account you use in ZipyZee. Nothing is deleted until you confirm.')}</p>
+            <p className="text-[14px] text-secondary">{t('Sign in with the account you use in ZipyZee: Google, or your email and password. Nothing is deleted until you confirm.')}</p>
             <Button
               arrow
               onClick={() => {
@@ -95,11 +97,13 @@ export function DeleteAccount() {
               <LogIn size={16} aria-hidden="true" className="inline me-1.5 flip-rtl" />
               {t('Sign in with Google')}
             </Button>
+            <OrLine />
+            <EmailSignIn email={email} setEmail={setEmail} />
           </div>
         ) : !profile ? (
           <div className="flex flex-col gap-3">
             <p className="text-[16px] font-semibold">{t('There\'s no ZipyZee account for {email}', { email: user.email ?? '' })}</p>
-            <p className="text-[14px] text-secondary">{t('Nothing is stored for this Google account. If you used another one, sign out and sign in with that.')}</p>
+            <p className="text-[14px] text-secondary">{t('Nothing is stored for this account. If you used another one, sign out and sign in with that.')}</p>
             <button type="button" onClick={() => void signOut()} className="self-start text-[14px] font-semibold text-primary hover:underline">
               {t('Sign out')}
             </button>
@@ -163,7 +167,7 @@ export function DeleteAccount() {
 
       <section className="card p-6 flex flex-col gap-3">
         <h2 className="text-[16px] font-semibold">{t('Can\'t sign in any more?')}</h2>
-        <p className="text-[14px] text-secondary">{t('Email us from the Google address on the account, and we\'ll delete it for you within 30 days.')}</p>
+        <p className="text-[14px] text-secondary">{t('Email us from the email address on the account, and we\'ll delete it for you within 30 days.')}</p>
         <a href={mail} className="self-start inline-flex items-center gap-2 text-primary font-semibold hover:underline">
           <Mail size={16} aria-hidden="true" />
           {t('Ask us to delete it')}

@@ -1,14 +1,15 @@
 'use client';
 // A row of photo thumbnails with "+" first (like remove.bg): click one to work on it, × removes it. Used by Background
-// remover / Change background (src/lib/recentPhotos.ts keeps them for an hour) and by the Choose screen's
-// "Recent photos".
+// remover / Change background. The photos are only held in memory, never stored.
 import { useMemo } from 'react';
-import { Plus, X } from 'lucide-react';
+import { Loader2, Plus, X } from 'lucide-react';
 import { useT } from '@/i18n/client';
-import type { RecentPhoto } from '@/lib/recentPhotos';
 import { useObjectUrls } from '@/lib/objectUrls';
 
-export function PhotoStrip({ photos, active, onPick, onRemove, onAdd }: { photos: RecentPhoto[]; active?: string; onPick: (id: string) => void; onRemove: (id: string) => void; onAdd?: () => void }) {
+export type StripPhoto = { id: string; file: File };
+
+/** `busy`: photos still being worked on. */
+export function PhotoStrip({ photos, active, busy, onPick, onRemove, onAdd }: { photos: StripPhoto[]; active?: string; busy?: Set<string>; onPick: (id: string) => void; onRemove: (id: string) => void; onAdd?: () => void }) {
   const t = useT();
   const blobs = useMemo(() => photos.map((p) => p.file), [photos]);
   const list = useObjectUrls(blobs);
@@ -35,6 +36,11 @@ export function PhotoStrip({ photos, active, onPick, onRemove, onAdd }: { photos
             {/* eslint-disable-next-line @next/next/no-img-element -- a photo picked in this browser */}
             <img src={urls.get(p.id)} alt="" className="size-full object-cover" />
           </button>
+          {busy?.has(p.id) && (
+            <span className="absolute inset-0 rounded-tile bg-overlay grid place-items-center pointer-events-none">
+              <Loader2 size={20} className="animate-spin text-white" aria-hidden="true" />
+            </span>
+          )}
           <button
             type="button"
             onClick={() => onRemove(p.id)}

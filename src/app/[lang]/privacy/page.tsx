@@ -6,7 +6,8 @@ import { alternatesFor } from '@/lib/seo';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
-  return { title: tr(isLanguage(lang) ? lang : 'en', 'Privacy policy'), alternates: alternatesFor(lang, '/privacy') };
+  const l = isLanguage(lang) ? lang : 'en';
+  return { title: tr(l, 'Privacy policy'), description: tr(l, 'What leaves your browser on the ZipyZee website, why, and when it is deleted.'), alternates: alternatesFor(lang, '/privacy') };
 }
 
 /** The website's privacy policy (src/legal/privacyWeb.ts), with a contents list. */

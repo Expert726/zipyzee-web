@@ -5,6 +5,7 @@
 // (with an overlap, so no seams show), which keeps memory low.
 import { t } from '@/i18n';
 import { ToolError } from '@/tools/types';
+import { serveEngineFromHere } from './ortEngine';
 
 const MODELS = { 2: 'Xenova/swin2SR-lightweight-x2-64', 4: 'Xenova/swin2SR-realworld-sr-x4-64-bsrgan-psnr' } as const;
 export type Scale = keyof typeof MODELS;
@@ -19,6 +20,7 @@ const pipes = new Map<Scale, Promise<Pipe>>();
 
 async function load(scale: Scale, onDownload?: (pct: number) => void): Promise<Pipe> {
   const tf = await import('@huggingface/transformers');
+  serveEngineFromHere(tf.env as never);
   const files = new Map<string, { loaded: number; total: number }>();
   const progress_callback = (p: { status: string; file?: string; loaded?: number; total?: number }) => {
     if (p.status !== 'progress' || !p.file || !p.total) return;

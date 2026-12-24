@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ShieldCheck } from 'lucide-react';
 import { tr, type Language } from '@/i18n';
-import { PLAY_URL } from '@/config';
+import { ANDROID_APP_LIVE, PLAY_URL } from '@/config';
 import { toolsIn } from '@/tools/registry';
 import { CATEGORY_NAMES } from '@/tools/categories';
 import type { CategoryId } from '@/tools/types';
@@ -61,16 +61,20 @@ export function SiteFooter({ lang }: { lang: Language }) {
               </Link>
             </li>
             <li>
-              <a href={PLAY_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">
-                {t('Get the Android app')}
-              </a>
+              {ANDROID_APP_LIVE ? (
+                <a href={PLAY_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">
+                  {t('Get the Android app')}
+                </a>
+              ) : (
+                <span className="text-secondary">{t('Android app coming soon')}</span>
+              )}
             </li>
           </ul>
         </nav>
       </div>
       <div className="border-t border-line/50">
         <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-text">
-          <p className="me-auto">© ZipyZee</p>
+          <p className="me-auto">{t('© 2026 ZipyZee. All rights reserved.')}</p>
           <Link href={`/${lang}/privacy`} className="hover:text-primary hover:underline underline-offset-4">
             {t('Privacy policy')}
           </Link>

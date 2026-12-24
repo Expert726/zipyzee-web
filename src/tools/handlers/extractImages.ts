@@ -1,3 +1,4 @@
+import { ANDROID_APP_LIVE } from '@/config';
 import { PDFName, PDFNumber, PDFRawStream, PDFRef, type PDFDocument } from 'pdf-lib';
 import { t } from '@/i18n';
 import { fileStem } from '@/lib/format';
@@ -109,7 +110,7 @@ export const extractImages: ToolHandler = async (ctx) => {
       unreadable++;
     }
   }
-  if (!out.length) throw new ToolError(t('The images in this PDF are in a format the browser can\'t read. Try the ZipyZee Android app.'));
+  if (!out.length) throw new ToolError(t(ANDROID_APP_LIVE ? 'The images in this PDF are in a format the browser can\'t read. Try the ZipyZee Android app.' : 'The images in this PDF are in a format the browser can\'t read.'));
 
   const n = out.length;
   const label = `${n} ${n === 1 ? t('image') : t('images')}`;

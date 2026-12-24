@@ -5,7 +5,8 @@ import { alternatesFor } from '@/lib/seo';
 
 export async function generateMetadata({ params }: PageProps<'/[lang]/tools'>): Promise<Metadata> {
   const { lang } = await params;
-  return { title: tr(isLanguage(lang) ? lang : 'en', 'All tools'), alternates: alternatesFor(lang, '/tools') };
+  const l = isLanguage(lang) ? lang : 'en';
+  return { title: tr(l, 'All tools'), description: tr(l, 'Every ZipyZee tool in one list: PDF, image, scanning, converting and everyday tools, all free in your browser.'), alternates: alternatesFor(lang, '/tools') };
 }
 
 export default async function AllToolsPage({ params }: PageProps<'/[lang]/tools'>) {

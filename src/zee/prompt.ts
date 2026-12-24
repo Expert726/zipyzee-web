@@ -2,6 +2,7 @@
 // who Zee is (the person's own assistant), the website's tools (from the registry) and the [[tool:<id>]] links Zee
 // adds when a tool helps, shown as "Open <tool>" buttons, and [[make:<kind>:<request>]] when the person wants
 // something made (a quiz, notes, a to-do list...), shown as a "Make it" card that opens Make with Zee with it.
+import { ANDROID_APP_LIVE } from '../config';
 import { getTool, TOOLS } from '@/tools/registry';
 import type { Tool } from '@/tools/types';
 import { DOC_KINDS } from '@/makedocs/kinds';
@@ -9,7 +10,7 @@ import type { DocKind } from '@/makedocs/types';
 
 /** The system instruction: Zee's role, style, today's date and every tool it can point to. */
 export function zeeInstruction(language: 'en' | 'ur', now = new Date()): string {
-  const tools = TOOLS.filter((x) => x.category !== 'ai').map((x) => `- ${x.id}: ${x.name}: ${x.description}${x.web && !x.comingSoon ? '' : ' (in the Android app; coming to the website)'}`).join('\n');
+  const tools = TOOLS.filter((x) => x.category !== 'ai').map((x) => `- ${x.id}: ${x.name}: ${x.description}${x.web && !x.comingSoon ? '' : ANDROID_APP_LIVE ? ' (in the Android app; coming to the website)' : ' (coming to the website)'}`).join('\n');
   const today = now.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   return [
     'You are Zee, the person\'s own personal AI assistant: like a smart, friendly friend who is always there to help. You work for them, not for any app or company.',

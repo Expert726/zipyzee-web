@@ -1,9 +1,13 @@
 'use client';
 // Chat on the web, on the same Firebase project, data layout and rules as the app (the app's src/chat/firebase.ts,
-// firestore.rules), so a chat started on the phone shows here and the other way round. Accounts: Google sign-in only;
-// the first sign-in shows Create account (name, a username that can't change later, "I am a"). Messages carry
+// firestore.rules), so a chat started on the phone shows here and the other way round. Accounts: Google, or email +
+// password (sign-up takes name, email and password, no verification step, like the app); the first sign-in shows
+// Create account (name, a username that can't change later, "I am a"). Messages carry
 // expiresAt (24 hours, 1 hour after they're seen, 30 days in the ZipyZee Team chat) like in the app.
-import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut as authSignOut, type User } from 'firebase/auth';
+import {
+  createUserWithEmailAndPassword, EmailAuthProvider, getAuth, linkWithCredential, GoogleAuthProvider, onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup,
+  signInWithRedirect, signOut as authSignOut, updateProfile as updateAuthProfile, type User,
+} from 'firebase/auth';
 import {
   arrayRemove, arrayUnion, collection, deleteDoc, disableNetwork, doc, enableNetwork, getDoc, getDocs, getFirestore, limit, onSnapshot, orderBy, query,
   serverTimestamp, setDoc, Timestamp, updateDoc, where, writeBatch, type DocumentData,
@@ -25,8 +29,18 @@ const ms = (v: unknown): number => (v instanceof Timestamp ? v.toMillis() : type
 
 // ---------- accounts ----------
 
-export type AuthUser = { uid: string; email: string | null; name: string | null; photo: string | null };
-const toAuthUser = (u: User): AuthUser => ({ uid: u.uid, email: u.email, name: u.displayName, photo: u.photoURL });
+export type AuthUser = { uid: string; email: string | null; name: string | null; photo: string | null; google: boolean };
+
+/** The name typed on sign-up: the account exists (and the auth listener fires) a moment before its name is saved. */
+let signUpName: { email: string; name: string } | null = null;
+
+const toAuthUser = (u: User): AuthUser => ({
+  uid: u.uid,
+  email: u.email,
+  name: u.displayName || (signUpName && u.email === signUpName.email ? signUpName.name : null),
+  photo: u.photoURL,
+  google: u.providerData.some((p) => p.providerId === 'google.com'),
+});
 
 export const watchAuth = (cb: (u: AuthUser | null) => void) => onAuthStateChanged(auth(), (u) => cb(u ? toAuthUser(u) : null));
 
@@ -47,6 +61,73 @@ export async function signInGoogle(): Promise<boolean> {
     if (code === 'auth/network-request-failed') throw new ChatError(t('No internet connection. Try again.'));
     if (code === 'auth/unauthorized-domain') throw new ChatError(t('This website isn\'t allowed to sign in yet. Add its domain in Firebase, Authentication, Settings, Authorized domains.'));
     throw new ChatError(t('Something went wrong. Try again.'));
+  }
+}
+
+/** Passwords need at least this many characters (the app's MIN_PASSWORD). */
+export const MIN_PASSWORD = 8;
+
+/** Firebase's email errors in words (the app's AUTH_MESSAGES, same keys so the Urdu is shared). */
+function emailError(e: unknown): ChatError {
+  const code = (e as { code?: string })?.code ?? '';
+  const known: Record<string, string> = {
+    'auth/invalid-credential': 'Wrong email or password.',
+    'auth/wrong-password': 'Wrong email or password.',
+    'auth/user-not-found': 'No account with this email. Create an account.',
+    'auth/invalid-email': 'Check the email address.',
+    'auth/email-already-in-use': 'This email already has an account. Sign in instead.',
+    'auth/weak-password': 'Use at least 8 characters.',
+    'auth/too-many-requests': 'Too many tries. Wait a few minutes and try again.',
+    'auth/network-request-failed': 'No internet connection. Try again.',
+    'auth/user-disabled': 'This account is turned off.',
+    'auth/operation-not-allowed': 'Email sign-in isn\'t turned on yet. Use Google for now.',
+  };
+  return new ChatError(t(known[code] ?? 'Something went wrong. Try again.'));
+}
+
+export async function signInEmail(email: string, password: string) {
+  try {
+    await signInWithEmailAndPassword(auth(), email.trim(), password);
+  } catch (e) {
+    throw emailError(e);
+  }
+}
+
+/** Makes an email + password account with this name; Create account (username) comes next, as after Google. */
+export async function signUpEmail(name: string, email: string, password: string) {
+  if (password.length < MIN_PASSWORD) throw new ChatError(t('Use at least 8 characters.'));
+  signUpName = { email: email.trim().toLowerCase(), name: name.trim() };
+  try {
+    const { user } = await createUserWithEmailAndPassword(auth(), email.trim(), password);
+    await updateAuthProfile(user, { displayName: name.trim() });
+  } catch (e) {
+    throw emailError(e);
+  }
+}
+
+/**
+ * A Google account gets a password too (Create account asks for one), so it can also sign in with email + password,
+ * in the app or here. Firebase links it to the same account; already linked = nothing to do.
+ */
+export async function addPassword(password: string) {
+  const u = auth().currentUser;
+  if (!u?.email) throw new ChatError(t('Sign in first.'));
+  if (password.length < MIN_PASSWORD) throw new ChatError(t('Use at least 8 characters.'));
+  if (u.providerData.some((p) => p.providerId === 'password')) return;
+  try {
+    await linkWithCredential(u, EmailAuthProvider.credential(u.email, password));
+  } catch (e) {
+    if ((e as { code?: string })?.code === 'auth/provider-already-linked') return;
+    throw emailError(e);
+  }
+}
+
+/** Firebase's "reset your password" email. */
+export async function resetPassword(email: string) {
+  try {
+    await sendPasswordResetEmail(auth(), email.trim());
+  } catch (e) {
+    throw emailError(e);
   }
 }
 
@@ -180,7 +261,8 @@ export async function claimProfile(uid: string, p: { name: string; username: str
   const batch = writeBatch(db());
   batch.set(doc(db(), 'usernames', p.username), { uid });
   batch.set(doc(db(), 'users', uid), { name: p.name.trim(), username: p.username, role: p.role, findable: true, lastSeen: serverTimestamp() });
-  if (u?.email) batch.set(doc(db(), 'users', uid, 'private', 'account'), { email: u.email, provider: 'google', createdAt: serverTimestamp() });
+  const google = !!u?.providerData.some((x) => x.providerId === 'google.com');
+  if (u?.email) batch.set(doc(db(), 'users', uid, 'private', 'account'), { email: u.email, provider: google ? 'google' : 'password', createdAt: serverTimestamp() });
   try {
     await batch.commit();
   } catch (e) {

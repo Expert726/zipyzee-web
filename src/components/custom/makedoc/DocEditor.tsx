@@ -4,6 +4,7 @@
 // undo / redo, and a side panel with the summary and print settings (page and text size; for papers the answer key,
 // Paper A / B, MCQ columns, answer and name lines; for expenses the currency). Preview and Save PDF print the app's
 // page layout (src/makedocs/html.ts); tables can be downloaded as CSV for Excel.
+import { ANDROID_APP_LIVE } from '@/config';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowDown, ArrowUp, ChevronLeft, Copy, Download, Eye, Loader2, Plus, Printer, Redo2, RefreshCw, Send, Sparkles, Trash2, Undo2,
@@ -100,7 +101,7 @@ export function DocEditor({ doc, onBack }: { doc: ZeeDoc; onBack: () => void }) 
   });
 
   const ai = async (key: string, run: () => Promise<void>) => {
-    if (!zeeReady()) return setProblem(t('Zee isn\'t set up on this website yet. Try the ZipyZee Android app.'));
+    if (!zeeReady()) return setProblem(t(ANDROID_APP_LIVE ? 'Zee isn\'t set up on this website yet. Try the ZipyZee Android app.' : 'Zee isn\'t set up on this website yet.'));
     if (!navigator.onLine) return setProblem(t('Zee needs the internet for this.'));
     setBusy(key);
     try {

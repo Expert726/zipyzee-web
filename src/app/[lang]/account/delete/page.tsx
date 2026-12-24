@@ -6,7 +6,8 @@ import { alternatesFor } from '@/lib/seo';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
-  return { title: tr(isLanguage(lang) ? lang : 'en', 'Delete account'), alternates: alternatesFor(lang, '/account/delete') };
+  const l = isLanguage(lang) ? lang : 'en';
+  return { title: tr(l, 'Delete account'), description: tr(l, 'Delete your ZipyZee account and its data, and see what is removed.'), alternates: alternatesFor(lang, '/account/delete') };
 }
 
 /** Delete account (also the page Google Play links to for account deletion). */

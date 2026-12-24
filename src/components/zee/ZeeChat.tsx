@@ -7,6 +7,7 @@
 // answered from its best excerpts with "Page N" badges, anything else as an everyday answer ("Not from your PDF").
 // Quick actions: Explain simply, Summarize, Key points, Practice quiz. Conversations stay in this browser until
 // deleted (src/zee/history.ts).
+import { ANDROID_APP_LIVE } from '@/config';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowUp, Check, Copy, FileText, History, Loader2, MessageSquarePlus, Paperclip, Sparkles, Square, Trash2, WandSparkles, X } from 'lucide-react';
@@ -310,7 +311,7 @@ export function ZeeChat() {
 
         <div className="flex-1 overflow-y-auto px-4 py-5 flex flex-col gap-4">
           {!ready ? (
-            <p className="m-auto text-center text-secondary max-w-sm">{t('Zee isn\'t set up on this website yet. Try the ZipyZee Android app.')}</p>
+            <p className="m-auto text-center text-secondary max-w-sm">{t(ANDROID_APP_LIVE ? 'Zee isn\'t set up on this website yet. Try the ZipyZee Android app.' : 'Zee isn\'t set up on this website yet.')}</p>
           ) : !messages.length && streaming === null ? (
             <div className="m-auto flex flex-col items-center text-center gap-4 max-w-md">
               <span className="size-16 rounded-full lime-fill grid place-items-center">

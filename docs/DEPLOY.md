@@ -24,6 +24,7 @@ Generated files stay out of git (`.gitignore`): `public/pdfjs`, `ort`, `tesserac
 | `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` | the reCAPTCHA Enterprise site key from step 4 (needed for Ask Zee and ZeeMake) |
 | `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_APP_ID` | optional: the defaults in `src/config.ts` are already the zipyzee-e92f1 web app |
 | `NEXT_PUBLIC_ZEE_MODEL` | optional: another Gemini model |
+| `NEXT_PUBLIC_ANDROID_APP_LIVE` | `true` once the Android app is on Google Play (turns on its links); redeploy after changing |
 
 Never set `NEXT_PUBLIC_APPCHECK_DEBUG_TOKEN` on Vercel: it is for your own computer only.
 

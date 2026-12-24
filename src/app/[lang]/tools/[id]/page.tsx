@@ -9,7 +9,7 @@ import { CustomTool } from '@/components/custom';
 import { CUSTOM_IDS } from '@/tools/handlers/ids';
 import { getTool, TOOLS } from '@/tools/registry';
 import { CATEGORY_NAMES } from '@/tools/categories';
-import { PLAY_URL } from '@/config';
+import { ANDROID_APP_LIVE, PLAY_URL } from '@/config';
 import { alternatesFor } from '@/lib/seo';
 
 // One static page per tool and language (good for search: "merge pdf free").
@@ -76,10 +76,16 @@ async function ToolContent({ params }: { params: PageProps<'/[lang]/tools/[id]'>
           <div className="card p-8 sm:p-10 flex flex-col items-center text-center gap-3 max-w-xl mx-auto">
             <Smartphone size={36} className="text-primary" aria-hidden="true" />
             <p className="text-[17px] font-semibold">{t('Coming to the web soon')}</p>
-            <p className="text-[15px] text-muted max-w-md">{t('This tool works in the ZipyZee Android app today.')}</p>
-            <a href={PLAY_URL} target="_blank" rel="noopener noreferrer" className="lime-fill rounded-full min-h-12 px-6 inline-flex items-center font-semibold mt-2">
-              {t('Get the Android app')}
-            </a>
+            {ANDROID_APP_LIVE ? (
+              <>
+                <p className="text-[15px] text-muted max-w-md">{t('This tool works in the ZipyZee Android app today.')}</p>
+                <a href={PLAY_URL} target="_blank" rel="noopener noreferrer" className="lime-fill rounded-full min-h-12 px-6 inline-flex items-center font-semibold mt-2">
+                  {t('Get the Android app')}
+                </a>
+              </>
+            ) : (
+              <p className="text-[15px] text-muted max-w-md">{t('Android app coming soon')}</p>
+            )}
           </div>
         )}
       </div>

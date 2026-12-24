@@ -14,13 +14,16 @@ import { multiInput, ToolError, type OptionValues, type ToolResult } from '@/too
 import { Button } from '../ui/Button';
 import { defaultValues, OptionFields } from './OptionFields';
 import { Processing } from './Processing';
+import { DownloadNote } from './DownloadNote';
 import { Result } from './Result';
 import { verbLabel } from '@/tools/verb';
 import { CUSTOM_RESULTS, CUSTOM_SETUPS } from './custom';
 import { isolateOnce } from '@/lib/isolated';
-import { RECENT_GROUPS, RecentPick } from './RecentPick';
 import { PickedPreview, PickedViewer } from './PickedPreview';
 import { LIVE_PREVIEWS } from './previews';
+
+// tools whose own editor takes many files although the app's registry says one
+const MANY = new Set(['remove-bg', 'change-bg']);
 
 const fileKey = (f: File) => `${f.name}|${f.size}|${f.lastModified}`;
 
@@ -35,7 +38,7 @@ export function ToolFlow({ toolId }: { toolId: string }) {
   const t = useT();
   const tool = getTool(toolId)!;
   const config = useMemo(() => TOOL_OPTIONS[toolId] ?? { fields: [] }, [toolId]);
-  const multi = multiInput(tool.input);
+  const multi = multiInput(tool.input) || MANY.has(toolId);
   const minFiles = tool.minFiles ?? 1;
   // a tool that makes something from nothing (Signature maker) starts on its editor, with no file to pick
   const empty: Step = tool.input === 'camera' && CUSTOM_SETUPS[toolId] ? { kind: 'setup' } : { kind: 'pick' };
@@ -128,7 +131,8 @@ export function ToolFlow({ toolId }: { toolId: string }) {
   const addFiles = (list: FileList | File[]) => {
     const picked = [...list].filter((f) => matches(f, tool.input));
     if (!picked.length) return;
-    setFiles((cur) => (multi ? [...cur, ...picked] : [picked[0]]));
+    // (the background editor works by photo, so the same one picked twice is kept once)
+    setFiles((cur) => (!multi ? [picked[0]] : MANY.has(toolId) ? [...new Map([...cur, ...picked].map((f) => [fileKey(f), f])).values()] : [...cur, ...picked]));
     setStep({ kind: 'setup' });
   };
 
@@ -225,18 +229,10 @@ export function ToolFlow({ toolId }: { toolId: string }) {
           className="lime-fill rounded-[20px] min-h-16 sm:min-h-[72px] px-10 sm:px-14 text-[18px] sm:text-[20px] font-semibold shadow-soft hover:brightness-95 inline-flex items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <Upload size={22} aria-hidden="true" />
-          {chooseLabel(t, tool.input)}
+          {chooseLabel(t, MANY.has(toolId) ? 'images' : tool.input)}
         </button>
         <p className="text-[13px] text-secondary">{t('or drop them here')}</p>
-        {RECENT_GROUPS[toolId] && (
-          <RecentPick
-            group={RECENT_GROUPS[toolId]}
-            onPick={(f) => {
-              setFiles([f]);
-              setStep({ kind: 'setup' });
-            }}
-          />
-        )}
+        <DownloadNote toolId={toolId} />
         <p className="flex items-center gap-1.5 text-[13px] text-secondary mt-4">
           <ShieldCheck size={16} className="text-brand" aria-hidden="true" />
           {t('Your files are processed in your browser and never uploaded.')}
@@ -280,6 +276,9 @@ export function ToolFlow({ toolId }: { toolId: string }) {
       <>
         {fileInput}
         {dropOverlay}
+        <div className="mb-3">
+          <DownloadNote toolId={toolId} />
+        </div>
         <Custom
           tool={tool}
           files={files}
@@ -341,6 +340,7 @@ export function ToolFlow({ toolId }: { toolId: string }) {
       </section>
       <section className="card p-5 flex flex-col gap-5" aria-label={t('Options')}>
         <OptionFields config={config} values={values} onChange={(k, v) => setValues((cur) => ({ ...cur, [k]: v }))} />
+        <DownloadNote toolId={toolId} />
         {error && (
           <p className="text-[13px] text-error" role="alert">
             {error}

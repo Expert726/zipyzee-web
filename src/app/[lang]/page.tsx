@@ -20,7 +20,7 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
   return (
     <>
       <section className="pt-8 pb-12 sm:pt-12 sm:pb-14 text-center flex flex-col items-center gap-4">
-        <h1 className="text-[30px] sm:text-[44px] leading-tight font-semibold tracking-[-0.03em] max-w-3xl">{t('{count} free tools for PDFs, photos and scans', { count: TOOL_COUNT })}</h1>
+        <h1 className="text-[30px] sm:text-[44px] leading-tight font-semibold tracking-[-0.03em] lg:whitespace-nowrap">{t('{count} free tools for PDFs, photos and scans', { count: TOOL_COUNT })}</h1>
         <p className="text-[16px] sm:text-[17px] text-muted max-w-xl mb-4">{t('Merge, split and compress PDFs, resize and convert photos. Free, and your files never leave your computer.')}</p>
         <QuickActions lang={lang} />
         {/* quick access to any tool, right under the three cards */}

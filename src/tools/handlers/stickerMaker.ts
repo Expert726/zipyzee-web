@@ -2,7 +2,7 @@ import { t } from '@/i18n';
 import { fileStem } from '@/lib/format';
 import { decodeImage } from '@/lib/image';
 import { stepper } from '@/lib/pdf';
-import { subjectMask } from '@/lib/segment';
+import { stageLabel, subjectMask } from '@/lib/segment';
 import { alphaBounds, STICKER, STICKER_MAX_BYTES, stickerFit } from '../image/sticker';
 import { capLongest } from '../image/sizes';
 import { ToolError, type ToolHandler } from '../types';
@@ -29,7 +29,7 @@ export const stickerMaker: ToolHandler = async (ctx) => {
   const cg = cut.getContext('2d', { willReadFrequently: true })!;
   cg.drawImage(bmp, 0, 0, size.w, size.h);
   bmp.close();
-  const mask = await subjectMask(cut, (pct) => ctx.onProgress(0, 3, `${t('Getting the background tool ready (one time only)…')} ${pct}%`));
+  const mask = await subjectMask(cut, (s) => !ctx.signal.cancelled && ctx.onProgress(0, 3, stageLabel(t, s)), ctx.signal);
 
   await step(1, 3, t('Cutting it out'));
   const px = cg.getImageData(0, 0, size.w, size.h);

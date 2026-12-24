@@ -4,10 +4,10 @@ import { notFound } from 'next/navigation';
 import { Noto_Naskh_Arabic, Poppins } from 'next/font/google';
 import { I18nProvider } from '@/i18n/client';
 import { isLanguage, isRTLLanguage, LANGUAGES, tr } from '@/i18n';
+import { ForgetOldPhotos } from '@/components/ForgetOldPhotos';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { NavHistory } from '@/components/nav/history';
-import { Prefetch } from '@/components/Prefetch';
 import { SITE_NAME, SITE_URL } from '@/config';
 import { TOOL_COUNT } from '@/tools/registry';
 import '../globals.css';
@@ -23,8 +23,13 @@ export const generateStaticParams = () => LANGUAGES.map((lang) => ({ lang }));
 export async function generateMetadata({ params }: LayoutProps<'/[lang]'>): Promise<Metadata> {
   const { lang } = await params;
   if (!isLanguage(lang)) return {};
+  // the picture shown when a link is shared (scripts/og-images.mjs); made absolute with metadataBase. No page sets its
+  // own openGraph, so every page has it, with its own title and description filled in by Next.
+  const image = { url: `/og-${lang}.png`, width: 1200, height: 630, alt: `${SITE_NAME}: ${tr(lang, 'Free tools for PDFs, photos and scans')}` };
   return {
     metadataBase: new URL(SITE_URL),
+    openGraph: { type: 'website', siteName: SITE_NAME, locale: lang === 'ur' ? 'ur_PK' : 'en_US', images: [image] },
+    twitter: { card: 'summary_large_image', images: [image] },
     title: { default: `${SITE_NAME}: ${tr(lang, '{count} free tools for PDFs, photos and scans', { count: TOOL_COUNT })}`, template: `%s | ${SITE_NAME}` },
     description: tr(lang, 'Merge, split and compress PDFs, resize and convert photos. Free, and your files never leave your computer.'),
   };
@@ -45,7 +50,7 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[la
         <ThemeKeeper />
         <I18nProvider lang={lang}>
           <NavHistory />
-          <Prefetch />
+          <ForgetOldPhotos />
           <SiteHeader />
           <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6">{children}</main>
           <SiteFooter lang={lang} />

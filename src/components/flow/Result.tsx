@@ -11,7 +11,7 @@ import { handOff } from '@/lib/handoff';
 import { zipFiles } from '@/lib/zip';
 import { allToolsFor, CONTINUE_FIRST, filesFor } from '@/tools/suggest';
 import type { Tool, ToolResult } from '@/tools/types';
-import { PLAY_URL } from '@/config';
+import { ANDROID_APP_LIVE, PLAY_URL } from '@/config';
 import { FileViewer } from './FileViewer';
 
 const asFiles = (r: ToolResult) => r.files.map((f) => new File([f.blob], f.name, { type: f.blob.type }));
@@ -181,13 +181,15 @@ export function Result({ tool, result, urls, onBack, onReset }: { tool: Tool; re
         </section>
       )}
 
-      <p className="w-full max-w-4xl flex items-center gap-3 rounded-row border border-line bg-info-soft px-4 py-3 text-[14px] text-info-ink">
-        <Smartphone size={18} className="shrink-0" aria-hidden="true" />
-        <span className="flex-1">{t('On your phone? ZipyZee for Android has scanning, chat and more tools.')}</span>
-        <a href={PLAY_URL} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
-          {t('Get the app')}
-        </a>
-      </p>
+      {ANDROID_APP_LIVE && (
+        <p className="w-full max-w-4xl flex items-center gap-3 rounded-row border border-line bg-info-soft px-4 py-3 text-[14px] text-info-ink">
+          <Smartphone size={18} className="shrink-0" aria-hidden="true" />
+          <span className="flex-1">{t('On your phone? ZipyZee for Android has scanning, chat and more tools.')}</span>
+          <a href={PLAY_URL} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
+            {t('Get the app')}
+          </a>
+        </p>
+      )}
       {viewing != null && <FileViewer files={result.files} urls={urls} start={viewing} onClose={() => setViewing(null)} />}
     </div>
   );

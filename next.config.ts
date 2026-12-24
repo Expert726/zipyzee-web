@@ -13,13 +13,26 @@ const nextConfig: NextConfig = {
   // keeps cross-origin downloads (the models from Hugging Face) working; browsers that don't know it just stay
   // single-core.
   async headers() {
-    return ISOLATED_TOOLS.map((id) => ({
-      source: `/:lang/tools/${id}`,
-      headers: [
-        { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
-        { key: 'Cross-Origin-Embedder-Policy', value: 'credentialless' },
-      ],
-    }));
+    const embedder = { key: 'Cross-Origin-Embedder-Policy', value: 'credentialless' };
+    return [
+      // every page: no other site may frame ZipyZee, no content sniffing, and other sites only see the origin
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        ],
+      },
+      ...ISOLATED_TOOLS.map((id) => ({
+        source: `/:lang/tools/${id}`,
+        headers: [{ key: 'Cross-Origin-Opener-Policy', value: 'same-origin' }, embedder],
+      })),
+      // an isolated page may only start workers that are served with the embedder policy too (segment.worker.ts, and
+      // ONNX Runtime's threads from /ort)
+      { source: '/_next/static/:path*', headers: [embedder] },
+      { source: '/ort/:path*', headers: [embedder] },
+    ];
   },
   // AirShare is now ZeeShare: old links (and scanned QR codes) still land in the right place; the query (?join=123456)
   // is passed through and ZeeShare checks the code itself

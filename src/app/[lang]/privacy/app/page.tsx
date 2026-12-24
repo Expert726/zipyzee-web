@@ -6,7 +6,8 @@ import { alternatesFor } from '@/lib/seo';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
-  return { title: tr(isLanguage(lang) ? lang : 'en', 'ZipyZee Android app privacy policy'), alternates: alternatesFor(lang, '/privacy/app') };
+  const l = isLanguage(lang) ? lang : 'en';
+  return { title: tr(l, 'ZipyZee Android app privacy policy'), description: tr(l, 'How the ZipyZee Android app handles your files, chats and personal data.'), alternates: alternatesFor(lang, '/privacy/app') };
 }
 
 /**

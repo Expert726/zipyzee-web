@@ -2,14 +2,19 @@
 export const SITE_NAME = 'ZipyZee';
 /** Set NEXT_PUBLIC_SITE_URL when the domain is bought (docs/WEB_PLAN.md). Used for canonical links and the sitemap. */
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
-/** The Android app on Google Play (the app's PLAY_URL). */
+/**
+ * The one switch for the Android app. Off until it's published on Google Play: no page links to the listing or asks
+ * people to get the app. Turn it on with NEXT_PUBLIC_ANDROID_APP_LIVE=true and redeploy.
+ */
+export const ANDROID_APP_LIVE = process.env.NEXT_PUBLIC_ANDROID_APP_LIVE === 'true';
+/** The Android app on Google Play (the app's PLAY_URL). Only link to it when ANDROID_APP_LIVE. */
 export const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.zipyzee';
 
 /**
- * The processing screen stays at least this long (the app's MIN_PROCESSING_MS is 10 s, room for an ad later): the
- * progress ring sweeps evenly, never ahead of the real work (src/lib/processingPace.ts). 0 in tests.
+ * The processing screen stays at least this long, only so a quick job doesn't flash past (the app waits longer, room
+ * for an ad later). The progress ring is never ahead of the real work (src/lib/processingPace.ts). 0 in tests.
  */
-export const MIN_PROCESSING_MS = 6000;
+export const MIN_PROCESSING_MS = 500;
 
 /** The app's Firebase Hosting site (the app's INVITE_URL): the Links QR page lives at /l there, so a Links code made
  *  here opens on any phone and in the app's scanner the same way. */

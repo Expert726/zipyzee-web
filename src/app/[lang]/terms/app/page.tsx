@@ -6,7 +6,8 @@ import { alternatesFor } from '@/lib/seo';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
-  return { title: tr(isLanguage(lang) ? lang : 'en', 'ZipyZee Android app terms of use'), alternates: alternatesFor(lang, '/terms/app') };
+  const l = isLanguage(lang) ? lang : 'en';
+  return { title: tr(l, 'ZipyZee Android app terms of use'), description: tr(l, 'The rules for using the ZipyZee Android app and its tools, chat and AI.'), alternates: alternatesFor(lang, '/terms/app') };
 }
 
 /** The Android app's terms of use (src/legal/termsApp.ts, generated from the app's own text). */

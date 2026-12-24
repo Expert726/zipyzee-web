@@ -2,18 +2,19 @@
 // The processing screen, animated like the app's ProcessingStep: soft ripples spread out from the ring, the tool's
 // icon gently breathes, the ring and the bar glide to each new value with a light shine sweeping along the bar, and
 // each new step line fades in. Rotating tips below. With "reduce motion" on, nothing moves (motion-reduce:*).
-// The ring follows the real work but sweeps evenly over at least MIN_PROCESSING_MS (processingPace.ts).
+// The ring follows the real work (held back only for the first MIN_PROCESSING_MS, processingPace.ts).
 import { useEffect, useState } from 'react';
 import { BadgeCheck, ShieldCheck, Smartphone, Zap, type LucideIcon } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import type { Tool } from '@/tools/types';
+import { ANDROID_APP_LIVE } from '@/config';
 import { Button } from '../ui/Button';
 
 const TIPS: { icon: LucideIcon; text: string }[] = [
   { icon: ShieldCheck, text: 'Your files are processed in your browser and never uploaded.' },
   { icon: BadgeCheck, text: 'Free, no watermark' },
   { icon: Zap, text: 'No sign-up' },
-  { icon: Smartphone, text: 'ZipyZee is on Android too, with even more tools.' },
+  ...(ANDROID_APP_LIVE ? [{ icon: Smartphone, text: 'ZipyZee is on Android too, with even more tools.' }] : []),
 ];
 const TIP_MS = 3200;
 const R = 70;

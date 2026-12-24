@@ -3,6 +3,7 @@
 // know the app, so this is done in code: the matched tools go along with the question as a note (askZeeOffline) and
 // always get an "Open <tool>" button under the answer. English and Roman Urdu words; pure and unit-tested. Every tool
 // in the app can be found: by its words below, or by its own name ("how do I use Sticker maker?").
+import { ANDROID_APP_LIVE } from '../config';
 import { getTool, TOOLS } from '@/tools/registry';
 import type { Tool } from '@/tools/types';
 
@@ -169,7 +170,7 @@ export function matchTools(question: string, max = 2): Tool[] {
 export function toolNote(tools: Tool[]): string {
   const here = tools.filter((x) => x.web && !x.comingSoon);
   if (!here.length) {
-    return `(Note for Zee: ZipyZee's "${tools[0].name}" tool for this works in the ZipyZee Android app and is coming to the website. Say so in one or two friendly lines, and that the button under your answer shows more. Don't describe other apps or websites.)`;
+    return `(Note for Zee: ZipyZee's "${tools[0].name}" tool for this ${ANDROID_APP_LIVE ? 'works in the ZipyZee Android app and is coming to the website' : 'is coming to the website'}. Say so in one or two friendly lines, and that the button under your answer shows more. Don't describe other apps or websites.)`;
   }
   const list = here.map((x) => `"${x.name}" (${x.description})`).join(' and ');
   return `(Note for Zee: the ZipyZee website has the ${list} tool for this. Answer by telling them to use it on ZipyZee: click the "Open ${here[0].name}" button under your answer, choose the file(s), set the options and start; the new file downloads, and their files never leave their computer. Give 3 or 4 short steps. Don't describe other apps or websites.)`;

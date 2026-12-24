@@ -9,7 +9,7 @@ import { getAI, getGenerativeModel, GoogleAIBackend, Schema, type ObjectSchema }
 /** One earlier turn of a Zee conversation, for Gemini's chat history. */
 export type ZeeTurn = { role: 'user' | 'model'; text: string };
 import { t } from '@/i18n';
-import { FIREBASE_CONFIG } from '@/config';
+import { ANDROID_APP_LIVE, FIREBASE_CONFIG } from '@/config';
 
 /** The same model as the app (src/config.ts ZEE_MODEL): fast, no long thinking. */
 export const ZEE_MODEL = process.env.NEXT_PUBLIC_ZEE_MODEL || 'gemini-3.1-flash-lite';
@@ -28,7 +28,7 @@ let appCheck: AppCheck | null = null;
 /** The site's Firebase app (Zee and chat), App Check started once. */
 export function firebase(): FirebaseApp {
   if (app) return app;
-  if (!zeeReady()) throw new ZeeError(t('Zee isn\'t set up on this website yet. Try the ZipyZee Android app.'));
+  if (!zeeReady()) throw new ZeeError(t(ANDROID_APP_LIVE ? 'Zee isn\'t set up on this website yet. Try the ZipyZee Android app.' : 'Zee isn\'t set up on this website yet.'));
   app = getApps().length ? getApp() : initializeApp(config);
   if (process.env.NODE_ENV !== 'production') {
     // development: App Check prints a debug token in the console; add it in Firebase console → App Check → Manage debug tokens

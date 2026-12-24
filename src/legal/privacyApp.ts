@@ -4,7 +4,7 @@ import type { Translate } from '@/i18n';
 import { FEEDBACK_EMAIL } from '@/config';
 import type { PolicySection } from './privacyWeb';
 
-export const PRIVACY_APP_EFFECTIVE = '23 December 2026';
+export const PRIVACY_APP_EFFECTIVE = '24 December 2026';
 
 export const privacyAppIntro = (t: Translate) =>
   t('ZipyZee is a set of free tools for PDFs, photos and scanning, with an optional chat for sharing files and talking to our team. This page says exactly what leaves your phone, why, and when it is deleted. We don\'t sell your data, and we use it only to run the app.');
@@ -15,9 +15,9 @@ export function privacyAppSections(t: Translate): PolicySection[] {
       id: 'app-1',
       title: t('1. Tools work on your phone'),
       paragraphs: [
-        t('Every tool in this version runs entirely on your phone: merge, split, compress PDFs and images, scan, text recognition, QR, signatures, the text editor, the resume builder and the rest. Your files never leave your phone. What you make is saved in the app\'s own storage until you delete it, and "Delete all saved files" in Settings removes everything.'),
+        t('Every tool in this version runs entirely on your phone: merge, split, compress PDFs and images, scan, text recognition, QR, signatures, the text editor, the resume builder and the rest. Your files never leave your phone. What you make is saved in the app\'s own storage until you delete it, and "Delete all saved files" in Settings removes everything. Resume details you choose to save for your next resume stay only on this phone too, and are never sent to us.'),
         t('Smart scan, text recognition, QR codes, Passport photo, Background remover and Sticker maker use Google\'s ML Kit, which works on your phone. Its models are downloaded once from Google Play services; your photos and documents aren\'t sent to Google.'),
-        t('Zee, the AI assistant, runs on your phone too, and so do Study with PDF and ZeeMake: what you ask, the PDFs you study and Zee\'s answers are never sent anywhere (unless you choose to report one of Zee\'s answers, see section 3). Conversations stay only on your phone: saved until you delete them, or deleted 24 hours after their last message, as you choose. Zee\'s AI model (Qwen 2.5, by Alibaba Cloud) is downloaded once from Hugging Face (huggingface.co) the first time you use Zee, on Wi-Fi unless you allow mobile data; Hugging Face sees your IP address like any website you download from, and nothing you ask is sent there. The app also reads Zee\'s settings from our Firebase project (whether Zee is on, and the model\'s link); nothing about you is sent. Settings → Zee deletes the model.'),
+        t('Zee, the AI assistant, runs on your phone too, and so do Study with PDF and ZeeMake: what you ask, the PDFs you study and Zee\'s answers are never sent anywhere (unless you choose to report one of Zee\'s answers, see section 3). Conversations stay only on your phone: saved until you delete them, or deleted 24 hours after their last message, as you choose. Zee\'s AI model (Qwen 2.5, by Alibaba Cloud, about 470 MB) starts downloading from Hugging Face (huggingface.co) by itself when you open the app, on any connection unless you turn on "Wi-Fi only" in Settings → Zee; Zee is ready when the download finishes. Hugging Face sees your IP address like any website you download from, and nothing you ask is sent there. The app also reads Zee\'s settings from our Firebase project (whether Zee is on, and the model\'s link); nothing about you is sent. Settings → Zee deletes the model.'),
         t('Private folder: files you move there are encrypted (AES-256) on your phone and locked with your PIN. The PIN is never stored or sent, and nothing in the Private folder leaves your phone unless you share or save a file yourself. Backups (Back up now, Auto back up) are encrypted files written only to a folder you choose on your phone; they open only with your PIN. If you forget your PIN, nobody can open the Private folder or its backups, not even us.'),
         t('Remove metadata can show where a photo was taken: its GPS position is turned into a place name by Android\'s built-in geocoder, which may ask Google\'s servers. Nothing else in the app reads your location.'),
         t('Web page to PDF opens the link you give on your phone, like a browser does, so that website sees an ordinary visit from your phone. Nothing about it is sent to us.'),
@@ -36,11 +36,11 @@ export function privacyAppSections(t: Translate): PolicySection[] {
       id: 'app-3',
       title: t('3. Accounts and chat (optional)'),
       paragraphs: [
-        t('You only need an account for chat, for voting on new tools and for saving your resume details. You sign in with Google, and we never see your password. We use Google Firebase to store:'),
+        t('You only need an account for chat and for voting on new tools. You sign in with Google, or with an email and password. Your password is kept by Google Firebase Authentication (stored scrambled, never in plain text) and we never see it. We use Google Firebase to store:'),
       ],
       rows: [
         {
-          what: t('Your Google name and email'),
+          what: t('Your name and email (from Google, or the ones you type when you sign up with email)'),
           why: t('Signing in. Your email stays private: other people only see your name and username.'),
           kept: t('Until our team deletes your account, 7 days or more after you ask'),
         },
@@ -68,11 +68,6 @@ export function privacyAppSections(t: Translate): PolicySection[] {
           what: t('Notification token and "last seen" time'),
           why: t('New-message notifications and showing "Online"'),
           kept: t('Until you sign out or delete your account'),
-        },
-        {
-          what: t('Resume details you choose to save'),
-          why: t('So your next resume starts filled in, even on a new phone. Your photo isn\'t saved.'),
-          kept: t('Until you delete them in Resume, or delete your account'),
         },
         {
           what: t('Reports you send: the person or the message you report and the chat it\'s in; for one of Zee\'s answers, only that answer, your question and the model\'s name (no account needed)'),
@@ -135,7 +130,7 @@ export function privacyAppSections(t: Translate): PolicySection[] {
       title: t('8. Security and your rights'),
       paragraphs: [
         t('All connections use HTTPS, and chat data is protected by Firebase security rules: only the people in a chat can read it. You can delete your files, messages and account in the app at any time. For anything else about your data, email us at {email} and we\'ll reply within 30 days.', { email: FEEDBACK_EMAIL }),
-        t('Delete account (Settings, or the ZipyZee website): your account is hidden at once (people can\'t find you in search) and your request goes to our team. After 7 days your profile, username, saved resume details, blocked people and notification settings are deleted for good, and your username becomes free. Sign in again within the 7 days and your account stays, just as it was. It is one account for the website and the app.'),
+        t('Delete account (Settings, or the ZipyZee website): your account is hidden at once (people can\'t find you in search) and your request goes to our team. After 7 days your profile, username, blocked people and notification settings are deleted for good, and your username becomes free. Sign in again within the 7 days and your account stays, just as it was. It is one account for the website and the app.'),
       ],
     },
     {

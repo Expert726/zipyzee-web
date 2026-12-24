@@ -2,17 +2,18 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Mail, MessageCircle, Smartphone, UserX } from 'lucide-react';
 import { isLanguage, tr } from '@/i18n';
-import { FEEDBACK_EMAIL, PLAY_URL } from '@/config';
+import { ANDROID_APP_LIVE, FEEDBACK_EMAIL, PLAY_URL } from '@/config';
 import { ContactForm } from '@/components/contact/ContactForm';
 import { CopyEmail } from '@/components/contact/CopyEmail';
 import { alternatesFor } from '@/lib/seo';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
-  return { title: tr(isLanguage(lang) ? lang : 'en', 'Contact us'), alternates: alternatesFor(lang, '/contact') };
+  const l = isLanguage(lang) ? lang : 'en';
+  return { title: tr(l, 'Contact us'), description: tr(l, 'Write to ZipyZee by email or in the ZipyZee Team chat: problems, ideas and tools you need.'), alternates: alternatesFor(lang, '/contact') };
 }
 
-/** Contact us: write to us (the form opens your email app), email, the ZipyZee Team chat, the app, account deletion. */
+/** Contact us: write to us (the form opens your email app), email, the ZipyZee Team chat, the app (once it's published), account deletion. */
 export default async function ContactPage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang: l } = await params;
   const lang = isLanguage(l) ? l : 'en';
@@ -48,18 +49,20 @@ export default async function ContactPage({ params }: { params: Promise<{ lang: 
             </span>
             <span className="flex flex-col gap-1">
               <span className="font-semibold">{t('Chat with the ZipyZee Team')}</span>
-              <span className="text-[14px] text-secondary">{t('Sign in with Google and open the ZipyZee Team chat, here or in the app.')}</span>
+              <span className="text-[14px] text-secondary">{t(ANDROID_APP_LIVE ? 'Sign in with Google or your email and password, and open the ZipyZee Team chat, here or in the app.' : 'Sign in with Google or your email and password, and open the ZipyZee Team chat.')}</span>
             </span>
           </Link>
-          <a href={PLAY_URL} target="_blank" rel="noopener noreferrer" className={`${card} hover:shadow-raised transition-shadow`}>
-            <span className={icon}>
-              <Smartphone size={20} aria-hidden="true" />
-            </span>
-            <span className="flex flex-col gap-1">
-              <span className="font-semibold">{t('Get the Android app')}</span>
-              <span className="text-[14px] text-secondary">{t('Leave a review on Google Play, or write to us from the app (Settings, Send feedback).')}</span>
-            </span>
-          </a>
+          {ANDROID_APP_LIVE && (
+            <a href={PLAY_URL} target="_blank" rel="noopener noreferrer" className={`${card} hover:shadow-raised transition-shadow`}>
+              <span className={icon}>
+                <Smartphone size={20} aria-hidden="true" />
+              </span>
+              <span className="flex flex-col gap-1">
+                <span className="font-semibold">{t('Get the Android app')}</span>
+                <span className="text-[14px] text-secondary">{t('Leave a review on Google Play, or write to us from the app (Settings, Send feedback).')}</span>
+              </span>
+            </a>
+          )}
           <Link href={`/${lang}/account/delete`} className={`${card} hover:shadow-raised transition-shadow`}>
             <span className={icon}>
               <UserX size={20} aria-hidden="true" />

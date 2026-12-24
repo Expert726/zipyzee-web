@@ -14,19 +14,17 @@ import { Dropdown } from './nav/Dropdown';
 import { ToolLink } from './nav/ToolLink';
 import { convertGroups, MEGA, POPULAR, readyFirst } from './nav/menus';
 
-/** The site header: logo, the most used tools, Convert and All tools menus (a drawer on phones), language, theme. */
 /** Re-renders on scroll (useSyncExternalStore reads window.scrollY). */
 function onScroll(notify: () => void) {
   window.addEventListener('scroll', notify, { passive: true });
   return () => window.removeEventListener('scroll', notify);
 }
 
+/** The site header: logo, the most used tools, Convert and All tools menus (a drawer on phones), language, theme. */
 export function SiteHeader() {
   const t = useT();
   const lang = useLanguage();
   const path = usePathname();
-  const other = lang === 'en' ? 'ur' : 'en';
-  const otherPath = path.replace(/^\/(en|ur)(?=\/|$)/, `/${other}`);
   const { dark, toggle } = useTheme();
   const current = path.split('/')[3];
   const currentTool = current ? getTool(current) : undefined;
@@ -75,42 +73,66 @@ export function SiteHeader() {
         </nav>
 
         <div className="ms-auto flex items-center gap-1">
-          {/* text, photos and files between two devices */}
-          <Link href={`/${lang}/zeeshare`} title={t('ZeeShare')} className={`h-10 px-3 rounded-full hover:bg-fill inline-flex items-center gap-1.5 text-[14px] font-semibold ${path.startsWith(`/${lang}/zeeshare`) ? 'text-primary' : ''}`}>
-            <ArrowLeftRight size={18} aria-hidden="true" />
-            <span className="hidden xl:inline">{t('ZeeShare')}</span>
-          </Link>
-          <Link href={`/${lang}/resume`} title={t('Resume')} className={`h-10 px-3 rounded-full hover:bg-fill inline-flex items-center gap-1.5 text-[14px] font-semibold ${path.startsWith(`/${lang}/resume`) ? 'text-primary' : ''}`}>
-            <FileUser size={18} aria-hidden="true" />
-            <span className="hidden xl:inline">{t('Resume')}</span>
-          </Link>
-          {/* the same chats as the app (Google sign-in) */}
-          <Link href={`/${lang}/chats`} title={t('Chats')} className={`h-10 px-3 rounded-full hover:bg-fill inline-flex items-center gap-1.5 text-[14px] font-semibold ${path.startsWith(`/${lang}/chats`) ? 'text-primary' : ''}`}>
-            <MessageCircle size={18} aria-hidden="true" />
-            <span className="hidden xl:inline">{t('Chats')}</span>
-          </Link>
-          <Link
-            href={otherPath}
-            onClick={() => {
-              document.cookie = `lang=${other}; path=/; max-age=31536000; SameSite=Lax`;
-            }}
-            className="px-3 h-10 rounded-full hover:bg-fill flex items-center gap-1.5 text-[14px] font-medium"
-            hrefLang={other}
-          >
-            <Languages size={18} aria-hidden="true" />
-            <span>{other === 'ur' ? 'اردو' : 'English'}</span>
-          </Link>
-          <button type="button" onClick={toggle} className="size-10 rounded-full hover:bg-fill grid place-items-center" aria-label={dark ? t('Light theme') : t('Dark theme')}>
-            {dark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
-          </button>
+          {/* on phones these are in the menu (SideLinks in the Drawer): the header only has room for the menu button */}
+          <div className="hidden sm:flex items-center gap-1">
+            <SideLinks lang={lang} path={path} t={t} dark={dark} toggle={toggle} />
+          </div>
           <button type="button" onClick={() => setDrawerAt(path)} className="lg:hidden size-10 rounded-full hover:bg-fill grid place-items-center" aria-label={t('All tools')} aria-expanded={drawer}>
             <Menu size={22} aria-hidden="true" />
           </button>
         </div>
       </div>
       {/* in <body>: the header's backdrop blur would trap a fixed panel inside it */}
-      {drawer && createPortal(<Drawer lang={lang} t={t} onClose={closeDrawer} />, document.body)}
+      {drawer &&
+        createPortal(
+          <Drawer lang={lang} t={t} onClose={closeDrawer}>
+            <SideLinks lang={lang} path={path} t={t} dark={dark} toggle={toggle} menu onNavigate={closeDrawer} />
+          </Drawer>,
+          document.body,
+        )}
     </header>
+  );
+}
+
+/** ZeeShare, Resume, Chats, language and theme: icons in the header, full rows with their names in the menu. */
+function SideLinks({ lang, path, t, dark, toggle, menu, onNavigate }: { lang: string; path: string; t: Translate; dark: boolean; toggle: () => void; menu?: boolean; onNavigate?: () => void }) {
+  const other = lang === 'en' ? 'ur' : 'en';
+  const otherPath = path.replace(/^\/(en|ur)(?=\/|$)/, `/${other}`);
+  const item = menu ? 'min-h-12 w-full px-2 rounded-row hover:bg-fill flex items-center gap-3 text-[15px] font-semibold' : 'h-10 px-3 rounded-full hover:bg-fill inline-flex items-center gap-1.5 text-[14px] font-semibold';
+  const name = menu ? '' : 'hidden xl:inline';
+  const pages = [
+    // text, photos and files between two devices; the chats are the same as the app's
+    { href: `/${lang}/zeeshare`, label: t('ZeeShare'), Icon: ArrowLeftRight },
+    { href: `/${lang}/resume`, label: t('Resume'), Icon: FileUser },
+    { href: `/${lang}/chats`, label: t('Chats'), Icon: MessageCircle },
+  ];
+  const Theme = dark ? Sun : Moon;
+  const themeLabel = dark ? t('Light theme') : t('Dark theme');
+  return (
+    <>
+      {pages.map(({ href, label, Icon }) => (
+        <Link key={href} href={href} title={label} onClick={onNavigate} className={`${item} ${path.startsWith(href) ? 'text-primary' : ''}`}>
+          <Icon size={18} aria-hidden="true" />
+          <span className={name}>{label}</span>
+        </Link>
+      ))}
+      <Link
+        href={otherPath}
+        onClick={() => {
+          document.cookie = `lang=${other}; path=/; max-age=31536000; SameSite=Lax`;
+          onNavigate?.();
+        }}
+        className={item}
+        hrefLang={other}
+      >
+        <Languages size={18} aria-hidden="true" />
+        <span>{other === 'ur' ? 'اردو' : 'English'}</span>
+      </Link>
+      <button type="button" onClick={toggle} className={menu ? item : 'size-10 rounded-full hover:bg-fill grid place-items-center'} aria-label={menu ? undefined : themeLabel}>
+        <Theme size={18} aria-hidden="true" />
+        {menu && <span>{themeLabel}</span>}
+      </button>
+    </>
   );
 }
 
@@ -138,7 +160,7 @@ function MegaMenu({ lang, t, close }: { lang: string; t: Translate; close: () =>
 }
 
 /** Phones and tablets: every tool by category, in a panel over the page. */
-function Drawer({ lang, t, onClose }: { lang: string; t: Translate; onClose: () => void }) {
+function Drawer({ lang, t, onClose, children }: { lang: string; t: Translate; onClose: () => void; children: React.ReactNode }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     document.addEventListener('keydown', onKey);
@@ -160,6 +182,7 @@ function Drawer({ lang, t, onClose }: { lang: string; t: Translate; onClose: () 
           </button>
         </div>
         <div className="flex-1 overflow-y-auto p-3">
+          <div className="sm:hidden border-b border-line pb-2 mb-1">{children}</div>
           {HOME_CATEGORIES.map((c, i) => (
             <details key={c} open={i === 0} className="group border-b border-line last:border-0">
               <summary className="flex items-center min-h-12 px-2 font-semibold cursor-pointer list-none">

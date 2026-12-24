@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import Link from 'next/link';
 import type { Language } from '@/i18n';
 import type { PolicySection } from '@/legal/privacyWeb';
@@ -6,7 +7,14 @@ import type { PolicySection } from '@/legal/privacyWeb';
  * A legal page (privacy policy, terms of use): title, date line, intro, contents, sections, links. `other` links to
  * the matching page for the other product (the website's policy <-> the Android app's).
  */
-export function LegalDoc({ lang, t, title, dated, intro, sections, other }: { lang: Language; t: (s: string, v?: Record<string, string | number>) => string; title: string; dated: string; intro: string; sections: PolicySection[]; other?: { href: string; label: string } }) {
+export function LegalDoc({ lang, t, title, dated, intro, sections, other, links }: { lang: Language; t: (s: string, v?: Record<string, string | number>) => string; title: string; dated: string; intro: string; sections: PolicySection[]; other?: { href: string; label: string };
+  /** replaces the website's links at the bottom */ links?: { href: string; label: string }[] }) {
+  const footer = links ?? [
+    { href: `/${lang}/privacy`, label: t('Privacy policy') },
+    { href: `/${lang}/terms`, label: t('Terms of use') },
+    { href: `/${lang}/contact`, label: t('Contact us') },
+    { href: `/${lang}/account/delete`, label: t('Delete account') },
+  ];
   return (
     <article className="max-w-3xl mx-auto py-10 flex flex-col gap-8">
       <header className="flex flex-col gap-3">
@@ -79,21 +87,14 @@ export function LegalDoc({ lang, t, title, dated, intro, sections, other }: { la
       ))}
 
       <p className="text-[14px] text-secondary border-t border-line pt-6 flex flex-wrap gap-x-2">
-        <Link href={`/${lang}/privacy`} className="text-primary font-semibold hover:underline">
-          {t('Privacy policy')}
-        </Link>
-        ·
-        <Link href={`/${lang}/terms`} className="text-primary font-semibold hover:underline">
-          {t('Terms of use')}
-        </Link>
-        ·
-        <Link href={`/${lang}/contact`} className="text-primary font-semibold hover:underline">
-          {t('Contact us')}
-        </Link>
-        ·
-        <Link href={`/${lang}/account/delete`} className="text-primary font-semibold hover:underline">
-          {t('Delete account')}
-        </Link>
+        {footer.map((l, i) => (
+          <Fragment key={l.href}>
+            {i > 0 && '·'}
+            <Link href={l.href} className="text-primary font-semibold hover:underline">
+              {l.label}
+            </Link>
+          </Fragment>
+        ))}
       </p>
     </article>
   );

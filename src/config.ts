@@ -10,6 +10,10 @@ export const ANDROID_APP_LIVE = process.env.NEXT_PUBLIC_ANDROID_APP_LIVE === 'tr
 /** The Android app on Google Play (the app's PLAY_URL). Only link to it when ANDROID_APP_LIVE. */
 export const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.zipyzee';
 
+/** ZipyZeePlay (the video and music player, its own app) on Google Play. Off until it's published there. */
+export const PLAY_APP_LIVE = process.env.NEXT_PUBLIC_PLAY_APP_LIVE === 'true';
+export const PLAY_APP_URL = 'https://play.google.com/store/apps/details?id=com.zipyzeeplay';
+
 /**
  * The processing screen stays at least this long, only so a quick job doesn't flash past (the app waits longer, room
  * for an ad later). The progress ring is never ahead of the real work (src/lib/processingPace.ts). 0 in tests.

@@ -14,20 +14,35 @@ let loading: Promise<Loaded> | null = null;
 /** Set once WebGPU has failed here, so it isn't tried again. */
 let gpuBroken = false;
 
+/** How long a step took, in the console: says where the time goes if a photo is ever slow. */
+async function timed<T>(step: string, run: () => Promise<T>): Promise<T> {
+  const began = performance.now();
+  const value = await run();
+  console.info(`[segment] ${step}: ${((performance.now() - began) / 1000).toFixed(1)} s`);
+  return value;
+}
+
 async function pickDevice(): Promise<'webgpu' | 'wasm'> {
-  if (gpuBroken) return 'wasm';
+  const wasm = (why: string) => {
+    console.info(`[segment] using WebAssembly: ${why}`);
+    return 'wasm' as const;
+  };
+  if (gpuBroken) return wasm('WebGPU failed earlier');
   try {
     const gpu = (navigator as unknown as { gpu?: { requestAdapter(): Promise<{ features: Set<string> } | null> } }).gpu;
-    return (await gpu?.requestAdapter())?.features.has('shader-f16') ? 'webgpu' : 'wasm';
-  } catch {
-    return 'wasm';
+    if (!gpu) return wasm('this browser has no WebGPU');
+    const adapter = await gpu.requestAdapter();
+    if (!adapter) return wasm('WebGPU gave no graphics adapter');
+    return adapter.features.has('shader-f16') ? 'webgpu' : wasm('the graphics adapter has no 16-bit support');
+  } catch (e) {
+    return wasm(`WebGPU could not be asked (${e})`);
   }
 }
 
 async function load(id: number): Promise<Loaded> {
   const tf = await import('@huggingface/transformers');
-  serveEngineFromHere(tf.env as never);
-  const device = await pickDevice();
+  await timed('engine file', () => serveEngineFromHere(tf.env as never));
+  const device = await timed('choosing the engine', pickDevice);
   const dtype = device === 'webgpu' ? 'fp16' : 'q8';
   const file = `https://huggingface.co/${MODEL}/resolve/main/onnx/model_${device === 'webgpu' ? 'fp16' : 'quantized'}.onnx`;
   const kept = await caches.open('transformers-cache').then((c) => c.match(file)).catch(() => undefined);
@@ -41,8 +56,8 @@ async function load(id: number): Promise<Loaded> {
     post({ id, type: 'stage', stage: percent >= 100 ? { kind: 'prepare', percent: 0 } : { kind: 'download', percent } });
   };
   try {
-    const model = await tf.AutoModel.from_pretrained(MODEL, { dtype, device, progress_callback });
-    const processor = await tf.AutoProcessor.from_pretrained(MODEL, {});
+    const model = await timed(`model on ${device}`, () => tf.AutoModel.from_pretrained(MODEL, { dtype, device, progress_callback }));
+    const processor = await timed('processor', () => tf.AutoProcessor.from_pretrained(MODEL, {}));
     const run = model as unknown as (inputs: Record<string, unknown>) => Promise<Record<string, Tensor>>;
     return {
       device,
@@ -74,8 +89,7 @@ async function cut(id: number, rgba: Uint8ClampedArray): Promise<Uint8ClampedArr
   const model = await loading;
   post({ id, type: 'stage', stage: { kind: 'remove', percent: 0 } });
   try {
-    const alpha = await model.mask(rgba);
-    console.info(`[segment] ormbg on ${model.device}`);
+    const alpha = await timed(`ormbg on ${model.device}`, () => model.mask(rgba));
     return alpha;
   } catch (e) {
     if (model.device !== 'webgpu') throw e;

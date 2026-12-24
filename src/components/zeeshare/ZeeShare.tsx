@@ -214,7 +214,7 @@ export function ZeeShare({ lang }: { lang: string }) {
   // ---------- start ----------
   if (snap.state === 'idle')
     return (
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <section className="card p-6 flex flex-col gap-4">
           <span className="size-12 rounded-tile lime-fill grid place-items-center">
             <Radio size={24} aria-hidden="true" />
@@ -232,7 +232,7 @@ export function ZeeShare({ lang }: { lang: string }) {
           <h2 className="text-[20px] font-semibold">{t('Have a code?')}</h2>
           <p className="text-[14px] text-secondary">{t('Type the 6 digits shown on the other device.')}</p>
           <form
-            className="flex gap-2"
+            className="flex flex-col gap-2 min-[420px]:flex-row"
             onSubmit={(e) => {
               e.preventDefault();
               joinTyped();
@@ -246,7 +246,7 @@ export function ZeeShare({ lang }: { lang: string }) {
               placeholder="123 456"
               aria-label={t('Code')}
               dir="ltr"
-              className="flex-1 min-w-0 min-h-12 rounded-full bg-surface border border-line-strong px-5 text-[20px] font-semibold tracking-[0.2em] text-center"
+              className="w-full min-w-0 min-[420px]:w-0 min-[420px]:flex-1 min-h-12 rounded-full bg-surface border border-line-strong px-4 text-[20px] font-semibold tracking-[0.2em] text-center"
             />
             <Button type="submit" disabled={!cleanCode(typed)}>
               {t('Connect')}

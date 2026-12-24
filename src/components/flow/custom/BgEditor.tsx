@@ -13,7 +13,7 @@ import { Brush, Eraser, ImagePlus, Loader2, Palette, Redo2, RotateCcw, Trash2, U
 import { useT } from '@/i18n/client';
 import { decodeImage } from '@/lib/image';
 import { zipFiles } from '@/lib/zip';
-import { cancelSubject, stageLabel, SubjectCancelled, subjectMask } from '@/lib/segment';
+import { cancelSubject, stageLabel, stopSubjectWork, SubjectCancelled, subjectMask } from '@/lib/segment';
 import { capLongest } from '@/tools/image/sizes';
 import { BG_SWATCHES, bgBlurSigma, bgFileName, type BgKind, type BrushMode } from '@/tools/image/background';
 import { ToolError } from '@/tools/types';
@@ -135,7 +135,7 @@ export function BgEditor({ tool, files, onStart, onFiles }: CustomSetupProps) {
   // Cancel stops the whole queue until "Try again"
   const [paused, setPaused] = useState(false);
   const running = useRef(false);
-  useEffect(() => () => cancelSubject(), []);
+  useEffect(() => () => stopSubjectWork(), []);
   const [kind, setKind] = useState<BgKind>(change ? 'white' : 'transparent');
   const [color, setColor] = useState('#FDE68A');
   const [bgPhoto, setBgPhoto] = useState<ImageBitmap | null>(null);
@@ -373,7 +373,7 @@ export function BgEditor({ tool, files, onStart, onFiles }: CustomSetupProps) {
               <p className="text-[13px] text-secondary" role="status">
                 {t('{done} of {total} photos ready', { done: finished.length, total: photos.length })}
               </p>
-              <button type="button" onClick={() => { cancelSubject(); onFiles?.([]); }} className="min-h-10 px-3 rounded-full inline-flex items-center gap-1.5 text-[13px] font-medium text-error hover:bg-fill">
+              <button type="button" onClick={() => { stopSubjectWork(); onFiles?.([]); }} className="min-h-10 px-3 rounded-full inline-flex items-center gap-1.5 text-[13px] font-medium text-error hover:bg-fill">
                 <Trash2 size={16} aria-hidden="true" />
                 {t('Remove all')}
               </button>

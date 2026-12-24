@@ -36,6 +36,11 @@ function stop(error: () => Error) {
 
 export const cancelSubject = () => stop(() => new SubjectCancelled('cancelled'));
 
+/** Leaving a tool: ends work in progress. An idle worker stays, with its model, so the next photo starts at once. */
+export function stopSubjectWork() {
+  if (jobs.size) cancelSubject();
+}
+
 function start(): Worker {
   if (worker) return worker;
   worker = new Worker(new URL('./segment.worker.ts', import.meta.url), { type: 'module' });

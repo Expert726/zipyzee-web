@@ -10,7 +10,7 @@ import { useT } from '@/i18n/client';
 import { detectFaces } from '@/lib/faces';
 import { decodeImage } from '@/lib/image';
 import { renderPlan } from '@/lib/passportImage';
-import { cancelSubject, stageLabel, SubjectCancelled, subjectMask } from '@/lib/segment';
+import { cancelSubject, stageLabel, stopSubjectWork, SubjectCancelled, subjectMask } from '@/lib/segment';
 import { capLongest } from '@/tools/image/sizes';
 import {
   adjusted, centerCrop, cropNote, customSpec, DOC_SPECS, docSpec, faceCrop, headGuide, NO_ADJUST, PAPERS, paperOf, PHOTO_BG_HEX, sheetPlan,
@@ -104,7 +104,7 @@ export function PassportEditor({ tool, files, onStart, onReplace }: CustomSetupP
 
   // one run of the model per photo; leaving the editor ends it
   const job = useRef<{ photo: HTMLCanvasElement; mask: Promise<Uint8ClampedArray> } | null>(null);
-  useEffect(() => () => cancelSubject(), []);
+  useEffect(() => () => stopSubjectWork(), []);
 
   // the person cut out, once, when "Remove background" is on
   useEffect(() => {

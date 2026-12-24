@@ -20,7 +20,7 @@ const pipes = new Map<Scale, Promise<Pipe>>();
 
 async function load(scale: Scale, onDownload?: (pct: number) => void): Promise<Pipe> {
   const tf = await import('@huggingface/transformers');
-  serveEngineFromHere(tf.env as never);
+  await serveEngineFromHere(tf.env as never);
   const files = new Map<string, { loaded: number; total: number }>();
   const progress_callback = (p: { status: string; file?: string; loaded?: number; total?: number }) => {
     if (p.status !== 'progress' || !p.file || !p.total) return;

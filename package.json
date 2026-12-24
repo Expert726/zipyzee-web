@@ -13,6 +13,7 @@
     "prebuild": "node scripts/copy-pdfjs.mjs",
     "thumbs": "tsx scripts/resume-thumbs.ts",
     "sync:legal": "node scripts/sync-app-legal.mjs",
+    "sync:legal:play": "node scripts/sync-play-legal.mjs",
     "deploy": "vercel --prod"
   },
   "dependencies": {

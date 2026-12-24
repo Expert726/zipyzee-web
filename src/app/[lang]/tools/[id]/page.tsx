@@ -4,6 +4,9 @@ import { notFound } from 'next/navigation';
 import { Smartphone } from 'lucide-react';
 import { BackLink } from '@/components/nav/BackLink';
 import { PinButton } from '@/components/PinButton';
+import { JsonLd } from '@/components/JsonLd';
+import { ToolInfo } from '@/components/ToolInfo';
+import { toolJsonLd, toolSeo } from '@/seo/tool';
 import { isLanguage, LANGUAGES, tr } from '@/i18n';
 import { ToolFlow } from '@/components/flow/ToolFlow';
 import { CustomTool } from '@/components/custom';
@@ -20,11 +23,7 @@ export async function generateMetadata({ params }: PageProps<'/[lang]/tools/[id]
   const { lang, id } = await params;
   const tool = getTool(id);
   if (!tool || !isLanguage(lang)) return {};
-  return {
-    title: tr(lang, tool.name),
-    description: tr(lang, tool.description),
-    alternates: alternatesFor(lang, `/tools/${id}`),
-  };
+  return { ...toolSeo(lang, tool), alternates: alternatesFor(lang, `/tools/${id}`) };
 }
 
 // The tool comes from the URL, so it's read inside Suspense: a click on a tool link shows the page frame and a
@@ -62,6 +61,7 @@ async function ToolContent({ params }: { params: PageProps<'/[lang]/tools/[id]'>
   const ready = tool.web && !tool.comingSoon;
   return (
     <>
+      {ready && <JsonLd data={toolJsonLd(lang, tool)} />}
       <BackLink href={`/${lang}?c=${tool.category}`} label={t(CATEGORY_NAMES[tool.category])} />
       <header className="flex flex-col items-center text-center gap-3 mt-4 mb-8 sm:mb-10">
         <span className="size-16 rounded-[20px] bg-category-tint text-category grid place-items-center">
@@ -91,6 +91,7 @@ async function ToolContent({ params }: { params: PageProps<'/[lang]/tools/[id]'>
           </div>
         )}
       </div>
+      {ready && <ToolInfo lang={lang} tool={tool} />}
     </>
   );
 }

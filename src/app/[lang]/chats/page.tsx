@@ -3,10 +3,12 @@ import { Suspense } from 'react';
 import { Loader2 } from 'lucide-react';
 import { ChatsApp } from '@/components/chat/ChatsApp';
 import { alternatesFor } from '@/lib/seo';
+import { isLanguage, tr } from '@/i18n';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
-  return { alternates: alternatesFor(lang, '/chats') };
+  const l = isLanguage(lang) ? lang : 'en';
+  return { title: tr(l, 'Chats'), description: tr(l, 'Chat on the web with the same account as the ZipyZee app.'), alternates: alternatesFor(lang, '/chats') };
 }
 
 // Chats on the web: the same chats as the ZipyZee app (Firestore, Google sign-in). Everything happens in the browser

@@ -5,7 +5,8 @@ import { alternatesFor } from '@/lib/seo';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
-  return { alternates: alternatesFor(lang, '/resume') };
+  const l = isLanguage(lang) ? lang : 'en';
+  return { title: tr(l, 'Free resume builder'), description: tr(l, 'Make a resume or CV from ready templates and download it as a PDF. Free, kept in your browser.'), alternates: alternatesFor(lang, '/resume') };
 }
 
 // Resume builder: 100 templates (the app's 50 + 50 web ones), your resumes kept in this browser.

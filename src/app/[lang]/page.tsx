@@ -8,6 +8,8 @@ import { QuickActions } from '@/components/QuickActions';
 import { ToolSearchBox } from '@/components/nav/ToolSearch';
 import { TOOL_COUNT } from '@/tools/registry';
 import { alternatesFor } from '@/lib/seo';
+import { JsonLd } from '@/components/JsonLd';
+import { siteJsonLd } from '@/seo/tool';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
@@ -20,6 +22,7 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
   const t = (s: string, v?: Record<string, string | number>) => tr(lang, s, v);
   return (
     <>
+      <JsonLd data={siteJsonLd(lang)} />
       <section className="relative pt-4 pb-12 sm:pb-14 xl:pt-14 text-center flex flex-col items-center gap-4">
         <OurApps lang={lang} />
         <h1 className="text-[30px] sm:text-[44px] leading-tight font-semibold tracking-[-0.03em] lg:whitespace-nowrap">{t('{count} free tools for PDFs, photos and scans', { count: TOOL_COUNT })}</h1>

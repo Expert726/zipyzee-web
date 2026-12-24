@@ -6,7 +6,8 @@ import { alternatesFor } from '@/lib/seo';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
-  return { title: tr(isLanguage(lang) ? lang : 'en', 'ZeeShare'), alternates: alternatesFor(lang, '/zeeshare') };
+  const l = isLanguage(lang) ? lang : 'en';
+  return { title: tr(l, 'ZeeShare: send files between phone and computer'), description: tr(l, 'Send text, photos and files between your phone and computer, or any two browsers.'), alternates: alternatesFor(lang, '/zeeshare') };
 }
 
 // ZeeShare: text, photos and files between two devices (browser to browser, phone to computer), paired until Disconnect.

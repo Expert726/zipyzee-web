@@ -602,7 +602,7 @@ export const ur: Record<string, string> = {
   "Next": "اگلا",
   "Next page": "اگلا صفحہ",
   "Next question": "اگلا سوال",
-  "No account with this email. Create an account.": "اس ای میل سے کوئی اکاؤنٹ نہیں۔ اکاؤنٹ بنائیں۔",
+  "No account with this email. Use Continue with Google to make one.": "اس ای میل سے کوئی اکاؤنٹ نہیں۔ اکاؤنٹ بنانے کے لیے Google کے ساتھ جاری رکھیں استعمال کریں۔",
   "No ad right now": "ابھی کوئی اشتہار نہیں",
   "No app on this phone can open it.": "اس فون پر کوئی ایپ اسے نہیں کھول سکتی۔",
   "No chats match": "کوئی چیٹ نہیں ملی",

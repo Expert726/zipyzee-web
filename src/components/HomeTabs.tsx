@@ -1,6 +1,6 @@
 'use client';
-// Home's tools: filter pills (All + the app's categories) over a grid of tool cards. Tools that work on the web come
-// first in every filter. The filter lives in the URL (?c=pdf), so Back, reload and shared links keep it. Arrow keys
+// Home's tools: filter pills (All + the app's categories) over a grid of tool cards. The visitor's pinned tools come
+// first in every filter, then the other tools that work on the web. The filter lives in the URL (?c=pdf), so Back, reload and shared links keep it. Arrow keys
 // move between the pills (ARIA tabs pattern).
 import { useRef } from 'react';
 import Link from 'next/link';
@@ -9,6 +9,7 @@ import { useLanguage, useT } from '@/i18n/client';
 import { HOME_CATEGORIES, toolsIn } from '@/tools/registry';
 import { CATEGORY_NAMES } from '@/tools/categories';
 import type { CategoryId, Tool } from '@/tools/types';
+import { pinnedFirst, usePins } from '@/lib/pins';
 import { ToolCard } from './ToolCard';
 
 type Filter = 'all' | CategoryId;
@@ -46,7 +47,8 @@ export function HomeTools({ filter = 'all', onFilter }: { filter?: Filter; onFil
     refs.current[j]?.focus();
   };
 
-  const tools = readyFirst(filter === 'all' ? HOME_CATEGORIES.flatMap(toolsIn) : toolsIn(filter));
+  const pins = usePins();
+  const tools = pinnedFirst(readyFirst(filter === 'all' ? HOME_CATEGORIES.flatMap(toolsIn) : toolsIn(filter)), pins);
 
   return (
     <section>

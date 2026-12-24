@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import { Smartphone } from 'lucide-react';
 import { BackLink } from '@/components/nav/BackLink';
+import { PinButton } from '@/components/PinButton';
 import { isLanguage, LANGUAGES, tr } from '@/i18n';
 import { ToolFlow } from '@/components/flow/ToolFlow';
 import { CustomTool } from '@/components/custom';
@@ -68,6 +69,7 @@ async function ToolContent({ params }: { params: PageProps<'/[lang]/tools/[id]'>
         </span>
         <h1 className="text-[30px] sm:text-[42px] leading-tight font-semibold tracking-[-0.03em]">{t(tool.name)}</h1>
         <p className="text-[16px] sm:text-[18px] text-muted max-w-xl">{t(tool.description)}</p>
+        {ready && <PinButton id={tool.id} name={tool.name} withText />}
       </header>
       <div className="max-w-5xl mx-auto">
         {ready ? (

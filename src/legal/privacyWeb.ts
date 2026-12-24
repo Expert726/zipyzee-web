@@ -45,6 +45,7 @@ export function privacyWebSections(t: Translate): PolicySection[] {
         { what: t('Your chats with Zee'), why: t('So you can go back to a chat'), kept: t('Until you delete them') },
         { what: t('Your chat sign-in, and your chat choices (chats you cleared or deleted, messages you deleted for yourself, "Messages delete" for new chats)'), why: t('Keeping you signed in, and showing chats the way you left them'), kept: t('Until you sign out or change them') },
         { what: t('Saved signatures, calculator history, the birth date in Age calculator, your QR code design'), why: t('So you don\'t have to enter them again'), kept: t('Until you delete them') },
+        { what: t('Your pinned tools'), why: t('Showing them first in the tool lists'), kept: t('Until you unpin them') },
       ],
       after: [t('We don\'t use advertising or tracking cookies, and there is no analytics on this website.')],
     },

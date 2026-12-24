@@ -5,6 +5,7 @@ import { useLanguage, useT } from '@/i18n/client';
 import { ALL_CATEGORIES, toolsIn, TOOL_COUNT } from '@/tools/registry';
 import { CATEGORY_NAMES } from '@/tools/categories';
 import { ToolCard } from './ToolCard';
+import { pinnedFirst, usePins } from '@/lib/pins';
 
 /** All tools with search (the app's All tools: sections per category, search in the current language and English). */
 export function AllTools() {
@@ -12,6 +13,7 @@ export function AllTools() {
   const lang = useLanguage();
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
+  const pins = usePins();
   const sections = useMemo(
     () =>
       ALL_CATEGORIES.map((c) => ({
@@ -38,7 +40,7 @@ export function AllTools() {
         <section key={c} id={c} className="mb-10 scroll-mt-6" aria-labelledby={`h-${c}`}>
           <h2 id={`h-${c}`} className="text-[17px] font-semibold mb-3">{t(CATEGORY_NAMES[c])}</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {tools.map((x) => <ToolCard key={x.id} tool={x} lang={lang} />)}
+            {pinnedFirst(tools, pins).map((x) => <ToolCard key={x.id} tool={x} lang={lang} />)}
           </div>
         </section>
       ))}

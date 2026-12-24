@@ -726,4 +726,12 @@ export const urWeb: Record<string, string> = {
   "The rules for using the app.": "ایپ استعمال کرنے کے اصول۔",
   "Delete your data": "اپنا ڈیٹا حذف کریں",
   "Clear everything the app keeps on your phone.": "ایپ نے آپ کے فون پر جو کچھ رکھا ہے سب صاف کریں۔",
+  "Our apps": "ہماری ایپس",
+  "Pinned": "پن کیا ہوا",
+  "Pin this tool": "اس ٹول کو پن کریں",
+  "Pin {name}": "{name} کو پن کریں",
+  "Unpin {name}": "{name} کو ان پن کریں",
+  "Your pinned tools": "آپ کے پن کیے ہوئے ٹولز",
+  "Showing them first in the tool lists": "انہیں ٹولز کی فہرستوں میں سب سے پہلے دکھانا",
+  "Until you unpin them": "جب تک آپ انہیں ان پن نہ کریں",
 };

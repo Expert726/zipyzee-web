@@ -4,7 +4,8 @@ import { isLanguage, tr } from '@/i18n';
 import { Suspense } from 'react';
 import { HomeTabs, HomeTools } from '@/components/HomeTabs';
 import { OurApps } from '@/components/OurApps';
-import { QuickActions } from '@/components/QuickActions';
+// import { QuickActions } from '@/components/QuickActions';
+import { ZeeButton } from '@/components/ZeeButton';
 import { ToolSearchBox } from '@/components/nav/ToolSearch';
 import { TOOL_COUNT } from '@/tools/registry';
 import { alternatesFor } from '@/lib/seo';
@@ -27,8 +28,9 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
         <OurApps lang={lang} />
         <h1 className="text-[30px] sm:text-[44px] leading-tight font-semibold tracking-[-0.03em] lg:whitespace-nowrap">{t('{count} free tools for PDFs, photos and scans', { count: TOOL_COUNT })}</h1>
         <p className="text-[16px] sm:text-[17px] text-muted max-w-xl mb-4">{t('Merge, split and compress PDFs, resize and convert photos. Free, and your files never leave your computer.')}</p>
-        <QuickActions lang={lang} />
-        {/* quick access to any tool, right under the three cards */}
+        {/* hidden for now: the ZeeEditor, ZeeMake and Ask Zee cards (Ask Zee is the floating ZeeButton below)
+        <QuickActions lang={lang} /> */}
+        {/* quick access to any tool */}
         <div className="w-full flex justify-center mt-2">
           <ToolSearchBox />
         </div>
@@ -41,6 +43,7 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
       <Suspense fallback={<HomeTools />}>
         <HomeTabs />
       </Suspense>
+      <ZeeButton lang={lang} />
     </>
   );
 }
